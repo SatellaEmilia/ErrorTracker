@@ -1,0 +1,12 @@
+node_modules/
+private/
+test-results/
+playwright-report/
+.env*
+*.local
+*.log
+*.csv
+*.jpg
+*.png
+*roster*.json
+*backup*.json
