@@ -198,7 +198,7 @@ function App() {
               setPicked('')
             }}
           >
-            <img src="./tally.svg" alt="" />
+            <img src="./tally.svg?v=2" alt="" />
             Tally
           </button>
           <nav aria-label={t('เมนูหลัก', 'Main navigation')}>

@@ -1,17 +1,22 @@
 :root {
   font-family: 'Helvetica Neue', Helvetica, Arial, 'Noto Sans Thai Variable', sans-serif;
-  color: #151d2b;
-  background: #f7f7f8;
+  color: #162e25;
+  background: #f6f7f2;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --blue: #002fa7;
-  --dark: #15213a;
-  --muted: #606a7d;
-  --line: #e1e4eb;
-  --light: #f0f4ff;
+  --forest: #073f2e;
+  --green: #096144;
+  --gold: #ffda77;
+  --gold-light: #fff1c9;
+  --gold-ink: #805506;
+  accent-color: var(--green);
+  --dark: #113b2c;
+  --muted: #52665d;
+  --line: #dce4da;
+  --light: #e9f4ec;
   --pad: 26px;
-  --shadow: 0 2px 4px #11245304, 0 1px 2px #11245303;
+  --shadow: 0 2px 4px #173c2806, 0 1px 2px #173c2804;
 }
 * {
   box-sizing: border-box;
@@ -63,7 +68,7 @@ button:focus-visible,
 select:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid #5687f9;
+  outline: 3px solid #ab7612;
   outline-offset: 2px;
 }
 svg {
@@ -80,8 +85,12 @@ svg {
   margin-inline: auto;
 }
 header {
-  background: white;
-  border-bottom: 1px solid var(--line);
+  background: var(--forest);
+  border-bottom: 1px solid #23563f;
+}
+header button:focus-visible {
+  outline-color: var(--gold);
+  outline-offset: -3px;
 }
 .topbar,
 .utilities,
@@ -108,7 +117,7 @@ footer {
   font-size: 27px;
   letter-spacing: -1.35px;
   font-weight: 750;
-  color: #10192b;
+  color: #fffdf5;
 }
 .brand img {
   width: 36px;
@@ -123,13 +132,16 @@ nav button {
   position: relative;
   gap: 9px;
   font-weight: 550;
-  color: var(--muted);
+  color: #dae9de;
 }
 nav button[aria-current],
 nav button:hover,
+.utilities button:hover {
+  color: var(--gold);
+}
 .text-btn,
 .sorted {
-  color: var(--blue);
+  color: var(--green);
 }
 nav button[aria-current]::after {
   content: '';
@@ -138,7 +150,7 @@ nav button[aria-current]::after {
   left: 0;
   right: 0;
   height: 3px;
-  background: var(--blue);
+  background: var(--gold);
   border-radius: 3px 3px 0 0;
 }
 nav svg.lucide {
@@ -149,19 +161,18 @@ nav svg.lucide {
 .utilities {
   margin-left: auto;
   gap: 16px;
-  color: #485365;
+  color: #dfebe3;
 }
-.utilities button:hover,
 .worker-name:hover,
 .all-count:hover {
-  color: var(--blue);
+  color: var(--green);
 }
 .device {
   font-size: 13px;
-  color: var(--muted);
+  color: #d1e5d7;
   font-weight: 450;
   padding-right: 20px;
-  border-right: 1px solid var(--line);
+  border-right: 1px solid #ffffff42;
   gap: 7px;
 }
 .device .lucide {
@@ -177,14 +188,19 @@ nav svg.lucide {
   width: 36px;
   height: 36px;
   border-radius: 8px;
-  color: #526078;
+  color: #4d675b;
 }
 .icon-btn:not(:disabled):hover {
   background: var(--light);
-  color: var(--blue);
+  color: var(--green);
 }
 .utilities .icon-btn {
   margin-right: -7px;
+  color: inherit;
+}
+.utilities .icon-btn:not(:disabled):hover {
+  background: #ffffff13;
+  color: var(--gold);
 }
 .utilities .icon-btn .lucide {
   height: 20px;
@@ -195,6 +211,7 @@ nav svg.lucide {
   margin: 34px 0 24px;
 }
 h1 {
+  color: var(--forest);
   font-size: 32px;
   letter-spacing: -0.85px;
   font-weight: 700;
@@ -211,36 +228,37 @@ h1 {
 .date-filter input,
 form :is(input, textarea) {
   background: white;
-  border: 1px solid #d9dee7;
+  border: 1px solid #d1ddd3;
   border-radius: 9px;
   min-height: 42px;
   font-size: 14px;
-  box-shadow: 0 1px 2px #18265405;
+  box-shadow: 0 1px 2px #14352505;
 }
 .btn {
   padding: 0 16px;
   white-space: nowrap;
-  color: #293549;
+  color: #234437;
   gap: 9px;
   font-weight: 550;
 }
 .btn:hover,
 .calendar-grid button:not(:disabled):hover {
-  background: #f6f8ff;
-  border-color: #a5baee;
-  color: var(--blue);
+  background: #f2f8f3;
+  border-color: #8bbca4;
+  color: var(--green);
 }
 .primary {
-  background: var(--blue);
-  border-color: var(--blue);
+  background: var(--green);
+  border-color: var(--green);
   color: white;
 }
 .primary:not(:disabled):hover {
-  background: #002489;
+  background: #074731;
   color: white;
-  border-color: #002489;
+  border-color: #074731;
 }
 .primary .lucide {
+  color: var(--gold);
   stroke-width: 2.2;
 }
 .text-btn {
@@ -262,12 +280,12 @@ form :is(input, textarea) {
   gap: 0;
   padding: 0 4px;
   height: 36px;
-  color: #252e3f;
+  color: #1f392f;
   font-weight: 550;
 }
 .date-button .lucide {
   margin-right: 9px;
-  color: #455676;
+  color: var(--green);
 }
 .today-label {
   margin-right: 4px;
@@ -283,7 +301,7 @@ form :is(input, textarea) {
   background: white;
   width: 314px;
   padding: 14px;
-  box-shadow: 0 10px 32px #15213a1a;
+  box-shadow: 0 10px 32px #133e2e1a;
 }
 .calendar-head,
 .modal-title,
@@ -307,11 +325,11 @@ form :is(input, textarea) {
   height: 35px;
 }
 .calendar-grid button.current {
-  color: var(--blue);
-  border: 1px solid #cadaff;
+  color: var(--green);
+  border: 1px solid #89bea4;
 }
 .calendar-grid button.picked {
-  background: var(--blue);
+  background: var(--green);
   color: white;
 }
 .calendar .text-btn {
@@ -347,7 +365,7 @@ form :is(input, textarea) {
 }
 .stat > div > span {
   display: block;
-  color: #4e5b70;
+  color: #425e51;
   font-size: 15px;
   font-weight: 500;
 }
@@ -364,10 +382,17 @@ form :is(input, textarea) {
   font-size: 38px;
   letter-spacing: -1.25px;
   font-weight: 650;
-  color: #161f33;
+  color: var(--dark);
+}
+.stat.log {
+  background: #fffaeb;
+  border-color: #e9d49b;
 }
 .log .stat-value strong {
-  color: var(--blue);
+  color: var(--gold-ink);
+}
+.clear .stat-value strong {
+  color: var(--green);
 }
 .art {
   width: 46%;
@@ -400,14 +425,14 @@ form :is(input, textarea) {
 }
 input::placeholder,
 textarea::placeholder {
-  color: #818a9b;
+  color: #687a70;
 }
 .search .lucide,
 .select-role .lucide {
   position: absolute;
   pointer-events: none;
   left: 14px;
-  color: #6d7789;
+  color: #637d6c;
 }
 .search .lucide {
   width: 19px;
@@ -416,7 +441,7 @@ textarea::placeholder {
 .select-role {
   padding: 0;
   font-weight: 500;
-  color: #344156;
+  color: #284338;
   max-width: 200px;
 }
 .select-role select {
@@ -443,7 +468,7 @@ textarea::placeholder {
   display: grid;
   align-items: center;
   padding: 0 var(--pad);
-  border-top: 1px solid #e9ebef;
+  border-top: 1px solid #e5ebe3;
 }
 .grid-row {
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.93fr) minmax(252px, 1.48fr) minmax(
@@ -452,12 +477,12 @@ textarea::placeholder {
     ) minmax(100px, 0.57fr) 45px;
 }
 .table-head {
-  background: #f7f8fa;
-  color: #576277;
+  background: #eff5ef;
+  color: #385749;
   min-height: 46px;
   font-size: 13px;
   font-weight: 550;
-  border-color: #e5e8ee;
+  border-color: #dbe6dc;
 }
 .marks-title {
   display: flex;
@@ -466,7 +491,7 @@ textarea::placeholder {
 }
 .marks-title button {
   padding: 5px;
-  color: #7a859a;
+  color: #5e7868;
 }
 .marks-title .lucide,
 .sort .lucide,
@@ -476,7 +501,7 @@ textarea::placeholder {
 }
 .marks-title button:hover,
 .sort:hover {
-  color: var(--blue);
+  color: var(--green);
 }
 .sort {
   gap: 6px;
@@ -491,7 +516,7 @@ textarea::placeholder {
 }
 .worker-row:hover,
 .log-entry:hover {
-  background: #fafbff;
+  background: #f8fbf7;
 }
 .worker-name {
   gap: 13px;
@@ -519,7 +544,7 @@ textarea::placeholder {
 }
 .position {
   font-size: 14px;
-  color: #566075;
+  color: #486052;
   padding-right: 14px;
   overflow-wrap: anywhere;
 }
@@ -542,13 +567,13 @@ textarea::placeholder {
 .more-mark svg {
   height: 26px;
   width: 26px;
-  border: 1.5px solid #c4ccda;
+  border: 1.5px solid #aabfb3;
   border-radius: 7px;
   color: transparent;
   display: grid;
   place-items: center;
   background: white;
-  box-shadow: 0 1px 2px #12265b05;
+  box-shadow: 0 1px 2px #1e492805;
   transition: all 0.14s;
 }
 .mark span svg {
@@ -557,9 +582,9 @@ textarea::placeholder {
   stroke-width: 3;
 }
 .mark.checked span {
-  background: var(--blue);
-  border-color: var(--blue);
-  color: white;
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--gold);
   animation: tick 0.19s ease-out;
 }
 @keyframes tick {
@@ -568,30 +593,30 @@ textarea::placeholder {
   }
 }
 .more-mark svg {
-  color: var(--blue);
+  color: var(--gold-ink);
   border: 0;
-  background: #edf2ff;
+  background: var(--gold-light);
   padding: 5px;
   stroke-width: 2.3;
   box-shadow: none;
 }
 .marks small {
-  color: var(--blue);
+  color: var(--green);
   font-weight: 600;
   font-size: 12px;
   margin-left: 3px;
 }
 @media (hover: hover) {
   .mark:not(.checked):hover span {
-    background: #f1f5ff;
-    border-color: #6186d8;
-    color: #94b2f5;
+    background: var(--light);
+    border-color: #589674;
+    color: #80ae96;
   }
   .mark.checked:hover span {
-    background: #395fc1;
+    background: #074731;
   }
   .more-mark:hover svg {
-    background: #dce6ff;
+    background: #ffe298;
   }
 }
 .mark:active span,
@@ -612,15 +637,15 @@ textarea::placeholder {
   padding: 0 8px;
   height: 28px;
   border-radius: 8px;
-  background: #f1f3f6;
-  color: #505d73;
+  background: #eef3ee;
+  color: #415f51;
 }
 .daily-count .has-entries {
-  background: #e6eeff;
-  color: var(--blue);
+  background: var(--gold-light);
+  color: var(--gold-ink);
 }
 .all-count {
-  color: #414c60;
+  color: #2c4c3d;
   height: 40px;
 }
 .more {
@@ -646,7 +671,7 @@ footer {
   gap: 7px;
   flex-wrap: wrap;
   padding: 26px 0 38px;
-  color: #707a8c;
+  color: #5f7065;
   font-size: 13px;
 }
 footer .text-btn {
@@ -667,7 +692,7 @@ footer .lucide {
 .empty .lucide {
   width: 42px;
   height: 42px;
-  color: #8ca4df;
+  color: #779d84;
   stroke-width: 1.5;
 }
 .history .toolbar {
@@ -692,7 +717,7 @@ footer .lucide {
 .history .toolbar strong {
   margin-left: auto;
   font-weight: 550;
-  color: #526077;
+  color: #3b5949;
 }
 .log-row {
   grid-template-columns: 1.3fr 0.8fr 0.6fr 1.5fr 24px;
@@ -706,7 +731,7 @@ footer .lucide {
   font-weight: 450;
 }
 .log-entry > .lucide {
-  color: #6c7892;
+  color: #557762;
 }
 .log-date,
 .log-time {
@@ -736,11 +761,11 @@ dialog {
   max-height: 90dvh;
   width: min(460px, calc(100% - 32px));
   max-width: none;
-  box-shadow: 0 20px 64px #0d1a3733;
+  box-shadow: 0 20px 64px #07291933;
   overscroll-behavior: contain;
 }
 dialog::backdrop {
-  background: #0d193d59;
+  background: #06211666;
   backdrop-filter: blur(2px);
 }
 body:has(dialog[open]) {
@@ -766,7 +791,7 @@ h3 {
 }
 .dialog-body p {
   font-size: 15px;
-  color: #4a566d;
+  color: #435d50;
   line-height: 1.7;
   margin: 8px 0 16px;
   overflow-wrap: anywhere;
@@ -796,7 +821,7 @@ form :is(input, textarea) {
   padding-top: 18px;
 }
 .muted {
-  color: #68758a;
+  color: #5b7265;
 }
 .push-left {
   margin-right: auto;
@@ -824,7 +849,7 @@ form :is(input, textarea) {
 .action-row svg:first-child {
   width: 23px;
   height: 23px;
-  color: var(--blue);
+  color: var(--green);
 }
 .action-row svg:last-child {
   margin-left: auto;
@@ -855,17 +880,17 @@ form :is(input, textarea) {
   gap: 12px;
   padding: 14px;
   border-radius: 10px;
-  background: #f1f5ff;
+  background: var(--light);
 }
 .local-note svg {
   width: 22px;
   height: 22px;
-  color: var(--blue);
+  color: var(--green);
 }
 .warning {
   border: 1px solid var(--line);
-  background: #e5edff;
-  color: #112f81;
+  background: var(--gold-light);
+  color: var(--gold-ink);
   padding: 18px;
   border-radius: 10px;
   margin: 20px 0;
@@ -878,10 +903,10 @@ form :is(input, textarea) {
   display: flex;
   align-items: center;
   gap: 13px;
-  box-shadow: 0 8px 26px #0c183c30;
+  box-shadow: 0 8px 26px #09241630;
   padding: 9px 14px 9px 18px;
   min-height: 54px;
-  background: #121e38;
+  background: var(--forest);
   color: white;
   border-radius: 12px;
   z-index: 8;
@@ -895,7 +920,7 @@ form :is(input, textarea) {
   margin-right: 8px;
 }
 .toast button {
-  color: #d4e1ff;
+  color: var(--gold);
   flex: none;
   gap: 6px;
   padding: 5px 3px;
