@@ -1,7 +1,12 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 
 const local = 'http://127.0.0.1:5179'
+async function submitReason(page: Page, text = 'Test record') {
+  await page.locator('#reason').fill(text)
+  await page.locator('dialog button[type=submit]').click()
+  await expect(page.locator('dialog')).not.toBeVisible()
+}
 test.describe.configure({ mode: 'serial' })
 test.skip(!process.env.TEST_OWNER, 'Requires the isolated local Sites editor with a test password.')
 test.beforeEach(async ({ page }) => {
@@ -30,6 +35,68 @@ test.beforeEach(async ({ page }) => {
   await expect(page).toHaveTitle(/^ErrorTracker · /)
 })
 
+test('targeted recording requires a reason and publishes only that reason for the right worker', async ({
+  page,
+  request,
+}) => {
+  await page.goto(local + '/?edit=th&worker=3')
+  await page.locator('#password').fill('test-only-unlock')
+  await page.locator('form button[type=submit]').click()
+  await expect(page.locator('.worker-row')).toHaveCount(1)
+  await expect(page.locator('.worker-row')).toContainText('Demo 3')
+  await page.locator('.mark').first().click()
+  const save = page.locator('dialog button[type=submit]')
+  await expect(save).toBeDisabled()
+  await page.locator('#reason').fill('  \n\u200b ')
+  await expect(save).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.checked')).toHaveCount(0)
+  const current = await (await page.request.get(local + '/api/book')).json()
+  const headers = { origin: local, 'x-errortracker': 'save' }
+  const missing = {
+    id: 'missing',
+    worker: '03',
+    day: '2026-12-23',
+    created: Date.now(),
+    note: 'private',
+    reason: '    ',
+  }
+  for (const action of ['edit', 'restore', 'undo', 'import']) {
+    const result = await page.request.post(local + '/api/book', {
+      headers,
+      data: { version: current.version, action, book: { ...current.book, entries: [missing] } },
+    })
+    expect(result.status()).toBe(422)
+  }
+  await page.locator('.more-mark').click()
+  await page.locator('.private-details summary').click()
+  await page.locator('#private-note').fill('Private detail')
+  await submitReason(page, '  Public detail  ')
+  await expect(page.locator('.checked')).toHaveCount(1)
+  await page.locator('.filter-reset button').click()
+  await expect(page.locator('.worker-row')).toHaveCount(13)
+  await page.locator('.worker-row').nth(2).locator('.worker-name').click()
+  await expect(page.locator('.history-person')).toContainText('Demo 3')
+  await expect(page.locator('.log-entry')).toContainText('Private detail')
+  await page.locator('.log-entry').click()
+  await page.locator('#reason').fill('')
+  await expect(save).toBeDisabled()
+  await submitReason(page, 'Revised detail')
+  const history = await (await request.get(local + '/api/history?worker=3')).json()
+  expect(history).toEqual({
+    number: 3,
+    name: 'Demo 3',
+    items: [{ day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), reason: 'Revised detail' }],
+  })
+  expect((await (await request.get(local + '/api/history?worker=2')).json()).items).toEqual([])
+  expect((await request.get(local + '/api/history?worker=0')).status()).toBe(400)
+  expect((await request.get(local + '/api/history?worker=999')).status()).toBe(404)
+  await page.locator('.log-entry').click()
+  await page.getByText('ลบรายการ').click()
+  await expect(page.locator('dialog')).not.toBeVisible()
+  expect((await (await request.get(local + '/api/history?worker=3')).json()).items).toEqual([])
+})
+
 test('Thai quick checks, overflow, undo, daily navigation, calendar, notes and history', async ({
   page,
 }) => {
@@ -37,20 +104,23 @@ test('Thai quick checks, overflow, undo, daily navigation, calendar, notes and h
   const stats = page.locator('.stat-value strong')
   await expect(stats).toHaveText(['13', '0', '13'])
   await row.locator('.mark').first().click()
+  await submitReason(page)
   await expect(stats).toHaveText(['13', '1', '12'])
   await expect(row.locator('.checked')).toHaveCount(1)
   await row.locator('.checked').click()
+  await page.getByText('ลบรายการ').click()
   await expect(stats).toHaveText(['13', '0', '13'])
   await page.getByText('เลิกทำ').click()
   await expect(row.locator('.checked')).toHaveCount(1)
   for (let i = 1; i <= 6; i++) {
     await row.locator('.more-mark').click()
+    await submitReason(page)
     await expect(stats.nth(1)).toHaveText(String(i + 1))
   }
   await expect(row.locator('.checked')).toHaveCount(5)
   await expect(row.locator('.marks small')).toHaveText('+2')
-  await page.getByText('หมายเหตุ', { exact: true }).click()
-  await page.locator('textarea').fill('Test QA')
+  await page.getByText('ดูรายการ', { exact: true }).click()
+  await page.locator('#reason').fill('Test QA')
   await page.getByRole('button', { name: 'บันทึก', exact: true }).click()
   await expect(page.locator('dialog')).not.toBeVisible()
   await page.reload()
@@ -58,6 +128,7 @@ test('Thai quick checks, overflow, undo, daily navigation, calendar, notes and h
   await page.getByLabel('วันก่อนหน้า').click()
   await expect(stats).toHaveText(['13', '0', '13'])
   await row.locator('.more-mark').click()
+  await submitReason(page)
   await expect(row.locator('.all-count')).toContainText('8')
   await page.locator('.date-button').click()
   await page.getByText('กลับไปวันนี้').click()
@@ -78,6 +149,7 @@ test('private roster import, CSV export, backup, restore and invalid imports', a
   })
   const row = page.locator('.worker-row').nth(1)
   await row.locator('.more-mark').click()
+  await submitReason(page)
   await expect(row.locator('.checked')).toHaveCount(1)
   await input.setInputFiles(
     file({ type: 'tally-roster-v1', workers: [{ id: '02', name: 'Test Worker', role: 'ฝ่ายแบบ' }] }),
@@ -97,6 +169,7 @@ test('private roster import, CSV export, backup, restore and invalid imports', a
   const path = await (await backup).path()
   expect(JSON.parse(await readFile(path, 'utf8')).type).toBe('errortracker-backup-v1')
   await row.locator('.more-mark').click()
+  await submitReason(page)
   await expect(row.locator('.checked')).toHaveCount(2)
   await input.setInputFiles(path)
   await page.getByText('แทนที่ข้อมูล').click()
@@ -145,6 +218,7 @@ test('phone, tablet and desktop layouts, both languages', async ({ page }) => {
   }
   await page.setViewportSize({ width: 390, height: 844 })
   await page.locator('.worker-row').first().locator('.more-mark').click()
+  await submitReason(page)
   await expect(page.locator('.checked')).toHaveCount(1)
   await page.reload()
   await expect(page.locator('.checked')).toHaveCount(1)
@@ -155,11 +229,14 @@ test('phone, tablet and desktop layouts, both languages', async ({ page }) => {
 
 test('owner change log retains the error, its note, deletion and undo', async ({ page }) => {
   await page.locator('.more-mark').first().click()
-  await page.getByText('หมายเหตุ', { exact: true }).click()
-  await page.locator('textarea').fill('owner only note')
+  await submitReason(page)
+  await page.getByText('ดูรายการ', { exact: true }).click()
+  await page.locator('.private-details summary').click()
+  await page.locator('#private-note').fill('owner only note')
   await page.getByRole('button', { name: 'บันทึก', exact: true }).click()
   await expect(page.locator('dialog')).not.toBeVisible()
   await page.locator('.mark.checked').first().click()
+  await page.getByText('ลบรายการ').click()
   await expect(page.locator('.checked')).toHaveCount(0)
   await page.getByText('เลิกทำ').click()
   await expect(page.locator('.checked')).toHaveCount(1)

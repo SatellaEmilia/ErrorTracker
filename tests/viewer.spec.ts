@@ -66,4 +66,44 @@ test('dashboard shows names, positions and totals without unlocking the editor',
   }
   await search.fill('#01')
   await expect(page.locator('article.public-row')).toHaveCount(1)
+  await expect(rows.locator('.row-edit')).toHaveAttribute(
+    'href',
+    'https://errortracker-owner.emiliabluuu.chatgpt.site/?edit=th&worker=1',
+  )
+  await page.locator('.filter-reset button').click()
+  const filter = page.locator('.state-filter select')
+  const errors = data.workers.filter((w: { daily: number }) => w.daily > 0).length
+  await filter.selectOption('errors')
+  await expect(rows).toHaveCount(errors)
+  await filter.selectOption('clear')
+  await expect(rows).toHaveCount(data.workers.length - errors)
+  await filter.selectOption('')
+  if (!process.env.ERRORTRACKER_URL) {
+    await page.route('**/api/history?worker=2', (r) =>
+      r.fulfill({
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        json: {
+          number: 2,
+          name: sample.workers[1].name,
+          items: [{ day: sample.day, reason: 'Test reason' }],
+        },
+      }),
+    )
+  }
+  await page.setViewportSize({ width: 320, height: 740 })
+  const responseHistory = page.waitForResponse((r) => r.url().endsWith('/api/history?worker=2'))
+  await rows.nth(1).locator('.numbered').click()
+  const history = await (await responseHistory).json()
+  expect(Object.keys(history).sort()).toEqual(['items', 'name', 'number'])
+  for (const item of history.items) expect(Object.keys(item).sort()).toEqual(['day', 'reason'])
+  await expect(page.locator('dialog .history-person')).toContainText(data.workers[1].name)
+  if (history.items.length)
+    await expect(page.locator('dialog .public-history li').first()).toContainText(
+      history.items[0].reason,
+    )
+  else await expect(page.locator('dialog .no-history')).toBeVisible()
+  await expect(page.locator('dialog textarea,dialog input')).toHaveCount(0)
+  expect(await page.locator('dialog').evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('dialog')).not.toBeVisible()
 })

@@ -23,9 +23,9 @@ test('daily counts are independent of all-time totals with no five-mark cap', ()
   const book = initialBook()
   const day = '2026-12-23'
   book.entries.push(
-    ...Array.from({ length: 27 }, () => newEntry('01', day)),
-    newEntry('01', '2026-12-22'),
-    newEntry('04', day),
+    ...Array.from({ length: 27 }, () => newEntry('01', day, 'Test reason')),
+    newEntry('01', '2026-12-22', 'Test reason'),
+    newEntry('04', day, 'Test reason'),
   )
   const summary = summarize(book, day)
   assert.equal(summary[0].entries.length, 27)
@@ -37,7 +37,7 @@ test('daily counts are independent of all-time totals with no five-mark cap', ()
 
 test('roster merges by id without moving or losing existing entries', () => {
   const book = initialBook()
-  book.entries = [newEntry('02', '2026-12-23')]
+  book.entries = [newEntry('02', '2026-12-23', 'Test reason')]
   const roster = parseData(
     JSON.stringify({
       type: 'errortracker-roster-v1',
@@ -54,7 +54,7 @@ test('roster merges by id without moving or losing existing entries', () => {
 
 test('invalid data, duplicate identities, orphaned entries and bad dates are rejected', () => {
   const book = initialBook()
-  const entry = newEntry('01', '2026-12-23')
+  const entry = newEntry('01', '2026-12-23', 'Test reason')
   for (const invalid of [
     { type: 'x' },
     { ...book, workers: [...book.workers, book.workers[0]] },

@@ -13,7 +13,7 @@ const post = (version: number, action: Intent, book?: Book) =>
 
 export function useBook() {
   const [state, setState] = useState<State>(empty)
-  const [failure, setFailure] = useState<'' | 'conflict' | 'write' | 'size'>('')
+  const [failure, setFailure] = useState<'' | 'conflict' | 'write' | 'size' | 'reason'>('')
   const [problem, setProblem] = useState(false)
   const [saving, setSaving] = useState(false)
   const locked = useRef(false)
@@ -69,6 +69,10 @@ export function useBook() {
       if (res.status === 401 || res.status === 403) {
         setState(empty)
         setProblem(true)
+        return false
+      }
+      if (res.status === 422) {
+        setFailure('reason')
         return false
       }
       if (res.status === 413) {

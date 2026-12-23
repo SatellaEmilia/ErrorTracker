@@ -19,7 +19,26 @@ export type JournalItem = {
 export type PublicRow = { number: number; name: string; role: string; daily: number; total: number }
 export type Totals = { day: string; workers: PublicRow[] }
 
-// Only publish the current roster labels and counts. Entries and revisions stay private.
+export type PublicHistory = {
+  number: number
+  name: string
+  items: { day: string; reason: string }[]
+}
+
+// Never use a note as a fallback for an old record. Only the separate public field is publishable.
+export function publicHistory(book: Book, number: number, day: string): PublicHistory | null {
+  const worker = book.workers[number - 1]
+  if (!worker) return null
+  const entries = book.entries.filter((e) => e.worker === worker.id)
+  if (worker.archived && !entries.some((e) => e.day === day)) return null
+  const items = entries
+    .filter((e) => e.reason?.trim())
+    .sort((a, b) => b.day.localeCompare(a.day) || b.created - a.created)
+    .map((e) => ({ day: e.day, reason: e.reason! }))
+  return { number, name: worker.name, items }
+}
+
+// The dashboard only needs the current roster labels and counts.
 export function totals(book: Book, day: string): Totals {
   const rows = new Map(
     book.workers.map((w, i) => [

@@ -1,9 +1,8 @@
 'use client'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Globe, ArrowLeft, Eye, EyeOff, LockKeyhole, LockKeyholeOpen } from 'lucide-react'
-import { Illustration } from './tracker/Art'
 
-export default function Unlock({ english }: { english: boolean }) {
+export default function Unlock({ english, target }: { english: boolean; target?: number }) {
   const [en, setEn] = useState(english)
   const [ready, setReady] = useState(false)
   const [visible, setVisible] = useState(false)
@@ -38,7 +37,7 @@ export default function Unlock({ english }: { english: boolean }) {
         } catch {
           /* optional */
         }
-        location.replace('/')
+        location.replace(target ? '/?worker=' + target : '/')
         return
       }
       setError(res.status)
@@ -71,13 +70,18 @@ export default function Unlock({ english }: { english: boolean }) {
       </header>
       <main>
         <section className="panel">
-          <Illustration kind="clear" />
+          <div className="unlock-art" aria-hidden="true">
+            <div className="landscape" />
+            <LockKeyhole />
+          </div>
           <h1>{t('ปลดล็อกการแก้ไข', 'Unlock editing')}</h1>
           <p>
-            {t(
-              'ใส่รหัสผ่านเพื่อบันทึกข้อผิดพลาดหรือแก้ไขข้อมูลพนักงาน',
-              'Enter your password to record errors or update worker details.',
-            )}
+            {target
+              ? t('แก้ไขข้อมูลพนักงานหมายเลข ', 'Editing worker ') + String(target).padStart(2, '0')
+              : t(
+                  'ใส่รหัสผ่านเพื่อบันทึกข้อผิดพลาดหรือแก้ไขข้อมูลพนักงาน',
+                  'Enter your password to record errors or update worker details.',
+                )}
           </p>
           <form method="post" onSubmit={unlock}>
             <label htmlFor="password">{t('รหัสผ่าน', 'Password')}</label>

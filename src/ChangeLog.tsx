@@ -43,7 +43,13 @@ function Detail({
           · {formatDay(item.day, t)} ·{' '}
           {new Date(item.created).toLocaleTimeString('en-GB', { timeZone: 'Asia/Bangkok' })}
           <br />
-          {item.note || t('ไม่มีหมายเหตุ', 'No note')}
+          {item.reason || t('ไม่ได้ระบุเหตุผล', 'No reason recorded')}
+          {item.note && (
+            <>
+              <br />
+              {t('หมายเหตุส่วนตัว', 'Private note')} · {item.note}
+            </>
+          )}
         </>
       )}
     </span>

@@ -2,24 +2,24 @@
 
 [View worker totals](https://satellaemilia.github.io/ErrorTracker/)
 
-The GitHub Pages dashboard displays worker names, positions, today's error counts in Bangkok time and all-time totals. It refreshes every 30 seconds while visible. Search by name, position or worker number and sort the two totals without changing stored records.
+The GitHub Pages dashboard displays worker names, positions, today's error counts in Bangkok time and all-time totals. It refreshes every 30 seconds while visible. Search by name or worker number, filter by position or today's status, and select a name to see the dates and public reasons for that worker's errors, newest first.
 
-Anyone with the link can read the roster and counts. Notes, individual error details, the change log and all edits require the editor password. Keep the password private. Anyone with the password or an unlocked browser can use the owner's permissions.
+Anyone with the link can read the roster, counts and published reasons. Keep personal details out of public reasons. Existing notes, new private notes, backups, previous versions and editing require the editor password. Keep the password private. Anyone with the password or an unlocked browser can use the owner's permissions.
 
 ## Owner workflow
 
-1. Select **Edit** on the dashboard or open the desktop shortcut. Enter the password and select **Unlock**.
-2. Choose the day, then tap an empty box or **+** to add an error. Tap a check to remove the corresponding error. Use **Undo** to reverse the latest save.
-3. Use **History** to view individual errors, add notes or remove an error. Select a worker to edit their details or archive them.
+1. Select **Edit** on the dashboard, tap the pencil next to one worker, or open the desktop shortcut. Enter the password and select **Unlock**.
+2. Choose the day, then tap an empty box or **+**. Enter a public reason of up to 500 characters. Add a private note if needed. Select **Save** to count the error. Cancel leaves the totals unchanged.
+3. Select a name for that person's history. Tap a check or a history entry to review it, update the reason, add a private note or delete it. Use **Undo** to reverse the latest save. The three-dot button opens worker details and archive options.
 4. Use **Change log** to review when a worker or entry changed and compare the previous and current values. All edits are attributed to the owner. Each deletion, undo or restore adds a revision and preserves earlier revisions.
 5. Use **Export** for reports or a JSON backup of the current workers and errors. Keep downloads private. Restoring a backup replaces the active records. It does not replace the server's change log.
 6. Select the padlock in the header when finished. This revokes the current browser's access and returns to the public dashboard. Access expires after 30 minutes even if you leave the page open.
 
-The original browser-only version is retired. Legacy JSON roster files and backups still import from Settings. Avoid importing old backups over newer changes. A browser's old local copy is not synchronized with this service.
+Legacy JSON rosters still import from Settings. When restoring a backup, each new or changed error must have a public reason. Older notes are never used to fill that field. Avoid importing old backups over newer changes. A browser's old local copy is not synchronized with this service.
 
 ## Architecture
 
-- The public app reads `GET /api/totals` without credentials. The response includes the reporting date and each displayed worker's number, name, position and two counts. Internal IDs, individual entries, notes and revisions stay private. Current names and positions come from the server at runtime. The repository contains no production roster.
+- The public app reads `GET /api/totals` without credentials. The response includes the reporting date and each displayed worker's number, name, position and two counts. Selecting a name requests `GET /api/history?worker=1` with the corresponding number. This returns the public name and number with only the date and public reason for each published entry. Internal IDs, private notes, timestamps and revisions stay private. The repository contains no production roster.
 - The editor verifies the password on the server. The server allows up to five failed or pending checks in a rolling minute. Successful checks issue a random, temporary Secure, HttpOnly, SameSite=Lax cookie. The server checks its digest and expiration against the database for every private request. Record writes also require the application origin, JSON content type, a custom header and a matching revision number.
 - The D1 revisions table stores one snapshot with the server-generated change details in each insert. Conflicting saves return HTTP 409. A single snapshot is limited to about 900 KB. Backups include the active records only. Deleted values remain in the private audit history.
 - GitHub Pages and the server deploy separately. Configure `OWNER_PASSWORD_HASH` and `INITIAL_ROSTER` as server secrets in Sites. The latter is an ErrorTracker roster or backup used only until the first authorized initialization. Keep personal records and secrets outside version control.

@@ -1,5 +1,12 @@
 export type Worker = { id: string; name: string; role: string; archived?: boolean }
-export type Entry = { id: string; worker: string; day: string; created: number; note: string }
+export type Entry = {
+  id: string
+  worker: string
+  day: string
+  created: number
+  note: string
+  reason?: string
+}
 export type Book = { type: 'errortracker-backup-v1'; workers: Worker[]; entries: Entry[] }
 export type Roster = { type: 'errortracker-roster-v1'; workers: Worker[] }
 export type Text = (th: string, en: string) => string
@@ -52,12 +59,15 @@ export function formatDay(day: string, t: Text, withYear = true) {
 export function formatTime(epoch: number) {
   return new Date(epoch).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 }
-export const newEntry = (worker: string, day: string): Entry => ({
+export const hasReason = (value: string | undefined) =>
+  !!value && value.length <= 500 && /[^\s\p{C}\p{Z}]/u.test(value)
+export const newEntry = (worker: string, day: string, reason: string): Entry => ({
   id: crypto.randomUUID(),
   worker,
   day,
   created: Date.now(),
   note: '',
+  reason: reason.trim(),
 })
 
 export function summarize(book: Book, day: string) {
@@ -120,11 +130,19 @@ export function parseData(raw: string): Book | Roster {
       !Number.isSafeInteger(e.created) ||
       e.created <= 0 ||
       !Number.isFinite(new Date(e.created).getTime()) ||
-      !plain(e.note, 500)
+      !plain(e.note, 500) ||
+      (e.reason !== undefined && !plain(e.reason, 500))
     )
       throw Error('Invalid entry')
     seen.add(e.id)
-    return { id: e.id, worker: e.worker, day: e.day, created: e.created, note: e.note }
+    return {
+      id: e.id,
+      worker: e.worker,
+      day: e.day,
+      created: e.created,
+      note: e.note,
+      ...(e.reason !== undefined ? { reason: e.reason.trim() } : {}),
+    }
   })
   return { type: file.type, workers, entries }
 }

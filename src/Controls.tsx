@@ -12,9 +12,11 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  UsersRound,
+  ClipboardList,
+  CircleCheckBig,
 } from 'lucide-react'
 import { displayRole, formatDay, shiftDay, localDay, type Text, type Entry } from './model'
-import { Illustration } from './Art'
 
 export function Modal({
   title,
@@ -182,29 +184,39 @@ export function Stats({
   errors,
   clear,
   t,
+  today = false,
 }: {
   count: number
   errors: number
   clear: number
   t: Text
+  today?: boolean
 }) {
   const items = [
-    ['team', t('พนักงานทั้งหมด', 'Total workers'), count, t('คน', '')],
-    ['log', t('ข้อผิดพลาดรวม', 'Total errors'), errors, t('ครั้ง', '')],
-    ['clear', t('ไม่มีข้อผิดพลาด', 'Without errors'), clear, t('คน', '')],
+    ['team', t('พนักงานทั้งหมด', 'Workers'), count, t('คน', ''), UsersRound],
+    [
+      'log',
+      today ? t('ข้อผิดพลาดวันนี้', 'Errors today') : t('ข้อผิดพลาด', 'Errors'),
+      errors,
+      t('ครั้ง', ''),
+      ClipboardList,
+    ],
+    ['clear', t('ไม่มีข้อผิดพลาด', 'Error-free'), clear, t('คน', ''), CircleCheckBig],
   ] as const
   return (
     <div className="stats">
-      {items.map(([kind, label, n, unit]) => (
+      {items.map(([kind, label, n, unit, Icon]) => (
         <div key={kind} className={'stat ' + kind}>
           <div>
-            <span>{label}</span>
+            <span>
+              <Icon aria-hidden="true" />
+              {label}
+            </span>
             <div className="stat-value">
               <strong>{n}</strong>
               {unit}
             </div>
           </div>
-          <Illustration kind={kind} />
         </div>
       ))}
     </div>
@@ -218,6 +230,7 @@ export function Filters({
   setRole,
   roles,
   t,
+  hint,
 }: {
   query: string
   setQuery: (s: string) => void
@@ -225,8 +238,9 @@ export function Filters({
   setRole: (s: string) => void
   roles: string[]
   t: Text
+  hint?: string
 }) {
-  const placeholder = t('ค้นหาพนักงาน', 'Search workers')
+  const placeholder = hint || t('ค้นหาพนักงาน', 'Search workers')
   return (
     <>
       <label className="search">
@@ -234,6 +248,9 @@ export function Filters({
         <input
           value={query}
           type="search"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setQuery('')
+          }}
           placeholder={placeholder}
           aria-label={placeholder}
           onChange={(e) => setQuery(e.target.value)}
@@ -242,6 +259,7 @@ export function Filters({
       <label className="select-role">
         <ListFilter />
         <select
+          className={role ? 'selected-filter' : ''}
           aria-label={t('กรองตามตำแหน่ง', 'Filter by position')}
           value={role}
           onChange={(e) => setRole(e.target.value)}
@@ -263,13 +281,13 @@ export function Marks({
   name,
   entries,
   add,
-  remove,
+  inspect,
   t,
 }: {
   name: string
   entries: Entry[]
   add: () => void
-  remove: (entry: Entry) => void
+  inspect: (entry: Entry) => void
   t: Text
 }) {
   const label = t('เพิ่มข้อผิดพลาด', 'Add error') + ' · ' + name
@@ -280,7 +298,7 @@ export function Marks({
       {Array.from({ length: 5 }, (_, i) => {
         const entry = shown[i]
         const action = entry
-          ? t('ยกเลิกข้อผิดพลาด', 'Remove error') +
+          ? t('ดูข้อผิดพลาดครั้งที่', 'View error') +
             ' ' +
             (entries.length - shown.length + i + 1) +
             ' · ' +
@@ -291,8 +309,8 @@ export function Marks({
             key={i}
             className={'mark' + (entry ? ' checked' : '')}
             aria-label={action}
-            title={entry?.note || action}
-            onClick={() => (entry ? remove(entry) : add())}
+            title={entry?.reason || action}
+            onClick={() => (entry ? inspect(entry) : add())}
           >
             <span>
               <Check />
@@ -330,6 +348,7 @@ export function SortButton({
   return (
     <button
       className={'sort' + (active ? ' sorted' : '')}
+      aria-pressed={active}
       onClick={() =>
         setSort(!active ? { key: field, desc: true } : sort.desc ? { key: field, desc: false } : null)
       }

@@ -30,7 +30,6 @@ import {
   formatDay,
   formatTime,
   localDay,
-  newEntry,
   parseData,
   summarize,
   type Book,
@@ -43,7 +42,7 @@ import { useBook } from './storage'
 import { Dialogs, type Panel } from './Dialogs'
 import { DatePicker, Filters, Marks, SortButton, Stats, type Sort } from './Controls'
 
-export default function Owner({ remaining }: { remaining: number }) {
+export default function Owner({ remaining, target }: { remaining: number; target?: number }) {
   useEffect(() => {
     const expire = () => {
       document.body.hidden = true
@@ -76,7 +75,7 @@ export default function Owner({ remaining }: { remaining: number }) {
   const [today, setToday] = useState(() => localDay())
   const [picked, setPicked] = useState('')
   const day = picked || today
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(target ? '#' + String(target).padStart(2, '0') : '')
   const [role, setRole] = useState('')
   const [workerFilter, setWorkerFilter] = useState('')
   const [from, setFrom] = useState('')
@@ -86,6 +85,16 @@ export default function Owner({ remaining }: { remaining: number }) {
   const [toast, setToast] = useState<{ message: string; undo?: Book; entry?: Entry } | null>(null)
   const [limit, setLimit] = useState(50)
   const fileInput = useRef<HTMLInputElement>(null)
+  const [minutes, setMinutes] = useState(Math.ceil(remaining / 60000))
+  useEffect(() => {
+    const until = Date.now() + remaining
+    const timer = setInterval(() => setMinutes(Math.ceil((until - Date.now()) / 60000)), 10000)
+    return () => clearInterval(timer)
+  }, [remaining])
+  function changeQuery(value: string) {
+    setQuery(value)
+    if (target && window.location.search) window.history.replaceState(window.history.state, '', '/')
+  }
   const title = journal
     ? t('บันทึกการเปลี่ยนแปลง', 'Change log')
     : history
@@ -122,7 +131,7 @@ export default function Owner({ remaining }: { remaining: number }) {
     setLimit(50)
   }, [from, to, workerFilter, query, role])
   function resetFilters() {
-    setQuery('')
+    changeQuery('')
     setRole('')
     setFrom('')
     setTo('')
@@ -158,10 +167,6 @@ export default function Owner({ remaining }: { remaining: number }) {
     setToast(null)
     setPanel(p)
   }
-  function add(w: Worker) {
-    const entry = newEntry(w.id, picked || localDay())
-    commit({ ...book, entries: [...book.entries, entry] }, displayName(w, t) + '  +1', true, entry)
-  }
   function remove(entry: Entry) {
     commit(
       { ...book, entries: book.entries.filter((e) => e.id !== entry.id) },
@@ -179,15 +184,23 @@ export default function Owner({ remaining }: { remaining: number }) {
   }
   const rows = summarize(book, day)
   const active = rows.filter((r) => !r.worker.archived || r.entries.length > 0)
-  const matches = (w: Worker) =>
-    (!role || w.role === role.trim()) &&
-    (displayName(w, t) + ' ' + displayRole(w.role, t)).toLowerCase().includes(query.trim().toLowerCase())
+  const term = query.trim().toLowerCase()
+  const numbers = new Map(book.workers.map((worker, i) => [worker.id, i + 1]))
+  const matches = (w: Worker) => {
+    if (role && w.role !== role.trim()) return false
+    const number = numbers.get(w.id)!
+    if (/^#\d+$/.test(term)) return number === Number(term.slice(1))
+    return [displayName(w, t), displayRole(w.role, t), w.role, String(number).padStart(2, '0')].some(
+      (s) => s.toLowerCase().includes(term),
+    )
+  }
   const filtered = active.filter((r) => matches(r.worker))
   if (sort) {
     const value = (row: (typeof rows)[number]) => (sort.key === 'daily' ? row.entries.length : row.total)
     filtered.sort((a, b) => (value(a) - value(b)) * (sort.desc ? -1 : 1))
   }
   const workers = new Map(book.workers.map((w) => [w.id, w]))
+  const person = workers.get(workerFilter)
   const log = history
     ? book.entries
         .filter(
@@ -290,7 +303,7 @@ export default function Owner({ remaining }: { remaining: number }) {
               }}
             >
               <button
-                className="icon-btn"
+                className="icon-btn lock-editor"
                 aria-label={t('ล็อกหน้าแก้ไข', 'Lock editor')}
                 title={t('ล็อกหน้าแก้ไข', 'Lock editor')}
                 disabled={saving}
@@ -317,15 +330,29 @@ export default function Owner({ remaining }: { remaining: number }) {
               <div role="alert" className="warning">
                 {failure === 'size'
                   ? t('ข้อมูลมีขนาดใหญ่เกินไป ยังไม่ได้บันทึก', 'Data too large. Not saved.')
-                  : failure === 'write'
+                  : failure === 'reason'
                     ? t(
-                        'ยังไม่ยืนยันการบันทึก โปรดโหลดหน้าใหม่เพื่อตรวจสอบ',
-                        'Save not confirmed. Reload to check your records.',
+                        'ยังไม่ได้บันทึก กรุณาระบุเหตุผลให้ครบทุกข้อผิดพลาดที่เพิ่มหรือแก้ไข',
+                        'Not saved. Each new or changed error needs a reason.',
                       )
-                    : t(
-                        'ข้อมูลเปลี่ยนจากอีกแท็บ กรุณาลองอีกครั้ง',
-                        'Another session changed these records. The latest version has loaded. Try again.',
-                      )}
+                    : failure === 'write'
+                      ? t(
+                          'ยังไม่ยืนยันการบันทึก โปรดโหลดหน้าใหม่เพื่อตรวจสอบ',
+                          'Save not confirmed. Reload to check your records.',
+                        )
+                      : t(
+                          'ข้อมูลเปลี่ยนจากอีกแท็บ กรุณาลองอีกครั้ง',
+                          'Another session changed these records. The latest version has loaded. Try again.',
+                        )}
+              </div>
+            )}
+            {minutes <= 2 && (
+              <div role="status" className="warning">
+                <LockKeyhole />
+                {t(
+                  'หน้าแก้ไขจะล็อกในอีกประมาณ ' + Math.max(1, minutes) + ' นาที กรุณาบันทึกข้อมูล',
+                  'The editor will lock in about ' + Math.max(1, minutes) + ' min. Save your changes.',
+                )}
               </div>
             )}
             <div className="heading">
@@ -357,6 +384,7 @@ export default function Owner({ remaining }: { remaining: number }) {
             ) : !history ? (
               <div className="daily">
                 <Stats
+                  today={day === today}
                   count={active.length}
                   errors={active.reduce((s, r) => s + r.entries.length, 0)}
                   clear={active.filter((r) => r.entries.length === 0).length}
@@ -365,7 +393,8 @@ export default function Owner({ remaining }: { remaining: number }) {
                 <section className="panel" aria-label={t('รายชื่อพนักงาน', 'Worker list')}>
                   <div className="toolbar">
                     <Filters
-                      {...{ query, setQuery, role, setRole, t }}
+                      {...{ query, role, setRole, t }}
+                      setQuery={changeQuery}
                       roles={[...new Set(active.map((r) => r.worker.role))]}
                     />
                     <button className="btn import" onClick={() => fileInput.current?.click()}>
@@ -377,6 +406,18 @@ export default function Owner({ remaining }: { remaining: number }) {
                       {t('เพิ่มพนักงาน', 'Add worker')}
                     </button>
                   </div>
+                  {(term || role) && (
+                    <div className="filter-reset">
+                      <span>
+                        {t('แสดง', 'Showing')} {filtered.length} {t('จาก', 'of')} {active.length}{' '}
+                        {t('คน', 'workers')}
+                      </span>
+                      <button type="button" className="text-btn" onClick={resetFilters}>
+                        <X />
+                        {t('แสดงทุกคน', 'Show everyone')}
+                      </button>
+                    </div>
+                  )}
                   <div className="grid-row table-head">
                     <div>{t('พนักงาน', 'Worker')}</div>
                     <div className="position">{t('ตำแหน่ง', 'Position')}</div>
@@ -410,18 +451,28 @@ export default function Owner({ remaining }: { remaining: number }) {
                     const details = () => showPanel({ kind: 'worker', worker: w })
                     return (
                       <article className="grid-row worker-row" key={w.id} aria-label={name}>
-                        <button className="worker-name" onClick={details}>
-                          <Avatar id={w.id} />
+                        <button
+                          className="worker-name"
+                          title={t('ดูประวัติ', 'View history')}
+                          onClick={() => navigate(true, w.id)}
+                        >
+                          <Avatar name={w.name} number={numbers.get(w.id)!} />
                           <span>
                             <span className="worker-number">
-                              #{String(book.workers.indexOf(w) + 1).padStart(2, '0')}
+                              #{String(numbers.get(w.id)).padStart(2, '0')}
                             </span>{' '}
                             {name}
                             <small>{displayRole(w.role, t)}</small>
                           </span>
                         </button>
                         <div className="position">{w.role ? displayRole(w.role, t) : '—'}</div>
-                        <Marks name={name} entries={entries} add={() => add(w)} remove={remove} t={t} />
+                        <Marks
+                          name={name}
+                          entries={entries}
+                          add={() => showPanel({ kind: 'record', worker: w, day })}
+                          inspect={(entry) => showPanel({ kind: 'entry', entry })}
+                          t={t}
+                        />
                         <div className="count daily-count">
                           <span className={entries.length ? 'has-entries' : ''}>{entries.length}</span>
                           <small>{todayLabel}</small>
@@ -456,6 +507,30 @@ export default function Owner({ remaining }: { remaining: number }) {
               </div>
             ) : (
               <section className="panel history">
+                {person && (
+                  <div className="history-person">
+                    <Avatar name={person.name} number={numbers.get(person.id)!} />
+                    <div>
+                      <h2>{displayName(person, t)}</h2>
+                      <span>
+                        {displayRole(person.role, t)} · {t('ข้อผิดพลาดสะสม', 'All-time errors')}{' '}
+                        {rows.find((r) => r.worker.id === person.id)?.total}
+                      </span>
+                    </div>
+                    {!person.archived && (
+                      <button
+                        className="btn"
+                        onClick={() => {
+                          navigate(false)
+                          setQuery('#' + String(numbers.get(person.id)).padStart(2, '0'))
+                        }}
+                      >
+                        <ListChecks />
+                        {t('ไปที่หน้าบันทึก', 'Daily log')}
+                      </button>
+                    )}
+                  </div>
+                )}
                 <div className="toolbar">
                   <label className="select-role person-filter">
                     <UserRound />
@@ -508,9 +583,19 @@ export default function Owner({ remaining }: { remaining: number }) {
                   <div>{t('พนักงาน', 'Worker')}</div>
                   <div>{t('วันที่', 'Date')}</div>
                   <div>{t('เวลาบันทึก', 'Logged at')}</div>
-                  <div>{t('หมายเหตุ', 'Note')}</div>
+                  <div>{t('เหตุผลที่ทุกคนเห็น', 'Public reason')}</div>
                 </div>
-                {!log.length && blank(!book.entries.length)}
+                {!log.length &&
+                  (person && !from && !to ? (
+                    <div className="empty">
+                      <ClipboardList />
+                      <strong>
+                        {t('ยังไม่มีข้อผิดพลาดของพนักงานคนนี้', 'No errors recorded for this worker')}
+                      </strong>
+                    </div>
+                  ) : (
+                    blank(!book.entries.length)
+                  ))}
                 {log.slice(0, limit).map((e) => {
                   const worker = workers.get(e.worker)!
                   return (
@@ -520,7 +605,7 @@ export default function Owner({ remaining }: { remaining: number }) {
                       onClick={() => showPanel({ kind: 'entry', entry: e })}
                     >
                       <span className="worker-name">
-                        <Avatar id={worker.id} />
+                        <Avatar name={worker.name} number={numbers.get(worker.id)!} />
                         <span>{displayName(worker, t)}</span>
                       </span>
                       <span className="log-date">
@@ -528,8 +613,13 @@ export default function Owner({ remaining }: { remaining: number }) {
                         {formatDay(e.day, t)}
                       </span>
                       <span className="log-time">{formatTime(e.created)}</span>
-                      <span className={'note' + (!e.note ? ' muted' : '')}>
-                        {e.note || t('เพิ่มหมายเหตุ', 'Add note')}
+                      <span className={'note' + (!e.reason ? ' muted' : '')}>
+                        {e.reason || t('ยังไม่ได้ระบุเหตุผล', 'No reason recorded')}
+                        {e.note && (
+                          <small>
+                            {t('หมายเหตุส่วนตัว', 'Private note')} · {e.note}
+                          </small>
+                        )}
                       </span>
                       <PenLine />
                     </button>
@@ -585,7 +675,7 @@ export default function Owner({ remaining }: { remaining: number }) {
           {toast.entry && (
             <button onClick={() => showPanel({ kind: 'entry', entry: toast.entry! })}>
               <PenLine />
-              {t('หมายเหตุ', 'Note')}
+              {t('ดูรายการ', 'Details')}
             </button>
           )}
           {toast.undo && (

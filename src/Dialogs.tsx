@@ -20,8 +20,10 @@ import {
   download,
   formatDay,
   formatTime,
+  hasReason,
   localDay,
   mergeRoster,
+  newEntry,
   type Book,
   type Entry,
   type Roster,
@@ -31,6 +33,7 @@ import {
 
 export type Panel =
   | { kind: 'worker'; worker?: Worker }
+  | { kind: 'record'; worker: Worker; day: string }
   | { kind: 'entry'; entry: Entry }
   | { kind: 'import'; file: Book | Roster }
   | { kind: 'export' | 'settings' | 'help' | 'invalid' }
@@ -52,7 +55,7 @@ export function Dialogs({
   day: string
   t: Text
   close: () => void
-  commit: (next: Book, message: string, undoable?: boolean) => void
+  commit: (next: Book, message: string, undoable?: boolean, entry?: Entry) => void
   openFile: () => void
   showHistory: (id: string) => void
   remove: (e: Entry) => void
@@ -62,16 +65,11 @@ export function Dialogs({
   const [name, setName] = useState(panel.kind === 'worker' ? panel.worker?.name || '' : '')
   const [role, setRole] = useState(panel.kind === 'worker' ? panel.worker?.role || '' : '')
   const [note, setNote] = useState(panel.kind === 'entry' ? panel.entry.note : '')
+  const [reason, setReason] = useState(panel.kind === 'entry' ? panel.entry.reason || '' : '')
   const mapped = new Map(book.workers.map((w) => [w.id, w]))
   const cancel = (
     <button type="button" className="btn" onClick={close}>
       {t('ยกเลิก', 'Cancel')}
-    </button>
-  )
-  const save = (
-    <button type="submit" className="btn primary">
-      <Check />
-      {t('บันทึก', 'Save')}
     </button>
   )
   function backup() {
@@ -88,7 +86,8 @@ export function Dialogs({
         t('เวลาที่บันทึก', 'Recorded at'),
         t('พนักงาน', 'Worker'),
         t('ตำแหน่ง', 'Position'),
-        t('หมายเหตุ', 'Note'),
+        t('เหตุผลที่ทุกคนเห็น', 'Public reason'),
+        t('หมายเหตุส่วนตัว', 'Private note'),
       ],
       ...(visibleEntries || book.entries).map((e) => {
         const worker = mapped.get(e.worker)!
@@ -97,6 +96,7 @@ export function Dialogs({
           localDay(new Date(e.created)) + ' ' + formatTime(e.created),
           displayName(worker, t),
           displayRole(worker.role, t),
+          e.reason || '',
           e.note,
         ]
       }),
@@ -241,49 +241,83 @@ export function Dialogs({
       </>,
     )
   }
-  if (panel.kind === 'entry') {
-    const entry = panel.entry
+  if (panel.kind === 'entry' || panel.kind === 'record') {
+    const entry = panel.kind === 'entry' ? panel.entry : null
+    const worker = panel.kind === 'record' ? panel.worker : mapped.get(panel.entry.worker)!
+    const selectedDay = panel.kind === 'record' ? panel.day : panel.entry.day
     return modal(
-      t('รายละเอียดข้อผิดพลาด', 'Error details'),
+      entry ? t('รายละเอียดข้อผิดพลาด', 'Error details') : t('บันทึกข้อผิดพลาด', 'Record an error'),
       <>
-        <p>
-          <strong>{displayName(mapped.get(entry.worker)!, t)}</strong>
-          <br />
-          {formatDay(entry.day, t)} · {formatTime(entry.created)}
+        <p className="record-for">
+          <strong>{displayName(worker, t)}</strong>
+          {formatDay(selectedDay, t)}
+          {entry && ' · ' + formatTime(entry.created)}
         </p>
         <form
           onSubmit={(e) => {
             e.preventDefault()
-            commit(
-              {
-                ...book,
-                entries: book.entries.map((item) =>
-                  item.id === entry.id ? { ...item, note: note.trim() } : item,
-                ),
-              },
-              t('บันทึกหมายเหตุแล้ว', 'Note saved'),
-              true,
-            )
+            if (!hasReason(reason)) return
+            if (!entry) {
+              const added = { ...newEntry(worker.id, selectedDay, reason), note: note.trim() }
+              commit(
+                { ...book, entries: [...book.entries, added] },
+                displayName(worker, t) + '  +1',
+                true,
+                added,
+              )
+            } else {
+              const entries = book.entries.map((item) =>
+                item.id === entry.id ? { ...item, reason: reason.trim(), note: note.trim() } : item,
+              )
+              commit({ ...book, entries }, t('บันทึกข้อมูลแล้ว', 'Changes saved'), true)
+            }
           }}
         >
-          <label>
-            {t('หมายเหตุ', 'Note')}
+          <label htmlFor="reason">
+            <span className="reason-heading">
+              {t('เหตุผลที่ทุกคนเห็น', 'Public reason')} <small>{t('จำเป็น', 'Required')}</small>
+            </span>
             <textarea
+              id="reason"
               autoFocus
+              required
               maxLength={500}
-              value={note}
+              value={reason}
               rows={4}
-              placeholder={t('เกิดข้อผิดพลาดอะไรขึ้น', 'What happened?')}
-              onChange={(e) => setNote(e.target.value)}
+              placeholder={t('เช่น ใช้แบบฉบับเก่า ทำให้ขนาดชิ้นงานผิด', 'Describe what happened and why.')}
+              onChange={(e) => setReason(e.target.value)}
             />
+            <span className="reason-info">
+              <span>
+                {t('แสดงบนหน้าเว็บ กรุณาเลี่ยงข้อมูลส่วนตัว', 'Visible to everyone. Omit personal details.')}
+              </span>
+              <span>{reason.length}/500</span>
+            </span>
           </label>
+          <details className="private-details" open={!!entry?.note}>
+            <summary>{t('หมายเหตุส่วนตัว (ถ้ามี)', 'Private note (optional)')}</summary>
+            <label>
+              {t('เห็นเฉพาะผู้ที่ปลดล็อกแล้ว', 'Only visible after unlocking')}
+              <textarea
+                id="private-note"
+                rows={2}
+                value={note}
+                maxLength={500}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </label>
+          </details>
           <div className="actions">
-            <button className="text-btn muted push-left" type="button" onClick={() => remove(entry)}>
-              <Trash2 />
-              {t('ลบรายการ', 'Delete')}
-            </button>
+            {entry && (
+              <button className="text-btn muted push-left" type="button" onClick={() => remove(entry)}>
+                <Trash2 />
+                {t('ลบรายการ', 'Delete')}
+              </button>
+            )}
             {cancel}
-            {save}
+            <button type="submit" className="btn primary" disabled={!hasReason(reason)}>
+              <Check /> {t('บันทึก', 'Save')}
+            </button>
           </div>
         </form>
       </>,
@@ -298,8 +332,8 @@ export function Dialogs({
         <p>
           {restoring
             ? t(
-                'ไฟล์นี้จะแทนที่รายชื่อและข้อผิดพลาดบนเซิร์ฟเวอร์ ประวัติการเปลี่ยนแปลงยังอยู่',
-                'This backup replaces the saved workers and errors. Previous changes remain in the change log.',
+                'ไฟล์นี้จะแทนที่รายชื่อและข้อผิดพลาดบนเซิร์ฟเวอร์ ทุกคนจะเห็นเหตุผลที่นำเข้า หมายเหตุและประวัติการเปลี่ยนแปลงยังเป็นส่วนตัว',
+                'This replaces the saved workers and errors. Imported reasons will be public. Private notes and the change log stay private.',
               )
             : t(
                 'อัปเดตชื่อและตำแหน่งตามรหัสพนักงาน โดยเก็บประวัติเดิมไว้ ตรวจสอบลำดับก่อนยืนยัน',
@@ -357,14 +391,14 @@ export function Dialogs({
       <>
         <p>
           {t(
-            'กดช่องว่างหรือปุ่มบวกในแถวของพนักงานเพื่อเพิ่มข้อผิดพลาดครั้งละ 1 รายการ เมื่อครบ 5 ช่อง ให้กดปุ่มบวกเพื่อเพิ่มต่อได้',
-            'Tap an empty box or the plus button in a worker’s row to add one error. Once all five boxes are filled, keep using the plus button.',
+            'กดช่องว่างหรือปุ่มบวกในแถวของพนักงาน ระบุเหตุผลแล้วกดบันทึก ยอดจะเพิ่มครั้งละ 1 รายการ',
+            'Tap an empty box or the plus button. Enter a reason and select Save to add one error.',
           )}
         </p>
         <p>
           {t(
-            'กดเครื่องหมายถูกเพื่อลบรายการนั้น หรือเปิดประวัติเพื่อเพิ่มหมายเหตุและแก้ไขรายการเก่า',
-            'Tap a check to remove that entry. Use History to add notes or correct older entries.',
+            'กดชื่อเพื่อดูประวัติรายคน กดเครื่องหมายถูกเพื่อดูเหตุผล แก้ไข เพิ่มหมายเหตุส่วนตัว หรือลบรายการ',
+            'Select a worker’s name for their history. Tap a check to see or edit the reason, add a private note or remove the entry.',
           )}
         </p>
         <p>
@@ -413,8 +447,8 @@ export function Dialogs({
       <p className="local-note">
         <ShieldCheck />
         {t(
-          'ทุกคนดูชื่อ ตำแหน่ง และยอดข้อผิดพลาดได้ เฉพาะผู้ที่ปลดล็อกแล้วเท่านั้นที่แก้ไขข้อมูล ดูหมายเหตุ และดูประวัติการเปลี่ยนแปลงได้',
-          'Names, positions and totals are public. Unlock the editor to make changes and view notes or the change log.',
+          'ทุกคนดูชื่อ ตำแหน่ง ยอดข้อผิดพลาด และเหตุผลที่บันทึกใหม่ได้ เฉพาะผู้ที่ปลดล็อกแล้วเท่านั้นที่แก้ไขข้อมูล ดูหมายเหตุส่วนตัว และดูประวัติการเปลี่ยนแปลงได้',
+          'Names, positions, totals and new reasons are public. Unlock the editor to make changes and view private notes or the change log.',
         )}
       </p>
       {action(

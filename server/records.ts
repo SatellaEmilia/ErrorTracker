@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers'
 import { answer, db, owner } from './password'
-import { parseData, type Book } from './tracker/model'
-import { differences, totals, type Intent } from './tracker/journal'
+import { hasReason, parseData, type Book } from './tracker/model'
+import { differences, totals, publicHistory, type Intent } from './tracker/journal'
 
 type State = { version: number; book: string }
 async function latest() {
@@ -17,16 +17,25 @@ async function latest() {
   }
   return { version: 0, book }
 }
-export async function readTotals() {
-  const day = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)
-  const result = totals((await latest()).book, day)
+const bangkokDay = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)
+function publicResponse(result: unknown, status = 200) {
   return Response.json(result, {
+    status,
     headers: {
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
       'Access-Control-Allow-Origin': 'https://satellaemilia.github.io',
     },
   })
+}
+export async function readTotals() {
+  return publicResponse(totals((await latest()).book, bangkokDay()))
+}
+export async function readHistory(req: Request) {
+  const number = new URL(req.url).searchParams.get('worker')
+  if (!number || !/^[1-9]\d{0,7}$/.test(number)) return publicResponse({ error: 'invalid' }, 400)
+  const result = publicHistory((await latest()).book, Number(number), bangkokDay())
+  return result ? publicResponse(result) : publicResponse({ error: 'missing' }, 404)
 }
 export async function readBook() {
   if (!(await owner())) return answer({ error: 'forbidden' }, 403)
@@ -71,6 +80,12 @@ export async function saveBook(req: Request) {
     action === 'initialize' ? { ...book, workers: [], entries: [] } : current.book,
     book,
   )
+  // Unchanged legacy records can stay in the book until the owner edits them.
+  if (
+    action !== 'initialize' &&
+    changes.some(({ after }) => after && 'worker' in after && !hasReason(after.reason))
+  )
+    return answer({ error: 'reason' }, 422)
   if (!changes.length && action === 'edit')
     return answer({ version: current.version, book: current.book })
   const details = JSON.stringify(changes)
