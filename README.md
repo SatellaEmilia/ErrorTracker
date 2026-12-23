@@ -2,13 +2,13 @@
 
 [View worker totals](https://satellaemilia.github.io/ErrorTracker/)
 
-ErrorTracker has two views. The GitHub Pages dashboard displays numbered workers, today's error counts in Bangkok time and all-time totals. It refreshes every 30 seconds while visible. Search and sort controls only change which rows you see.
+The GitHub Pages dashboard displays worker names, positions, today's error counts in Bangkok time and all-time totals. It refreshes every 30 seconds while visible. Search by name, position or worker number and sort the two totals without changing stored records.
 
-The public dashboard opens directly. Names, positions, notes, individual errors, the change log and all edits require the editor password. Keep the password private. Anyone with the password or an unlocked browser can use the owner's permissions.
+Anyone with the link can read the roster and counts. Notes, individual error details, the change log and all edits require the editor password. Keep the password private. Anyone with the password or an unlocked browser can use the owner's permissions.
 
 ## Owner workflow
 
-1. Select **View & edit** on the dashboard or open the desktop shortcut. Enter the password and select **Unlock**.
+1. Select **Edit** on the dashboard or open the desktop shortcut. Enter the password and select **Unlock**.
 2. Choose the day, then tap an empty box or **+** to add an error. Tap a check to remove the corresponding error. Use **Undo** to reverse the latest save.
 3. Use **History** to view individual errors, add notes or remove an error. Select a worker to edit their details or archive them.
 4. Use **Change log** to review when a worker or entry changed and compare the previous and current values. All edits are attributed to the owner. Each deletion, undo or restore adds a revision and preserves earlier revisions.
@@ -19,7 +19,7 @@ The original browser-only version is retired. Legacy JSON roster files and backu
 
 ## Architecture
 
-- The public app only reads `GET /api/totals` without credentials. The server projects each worker to a sequential number and two counts. It does not send worker IDs or positions.
+- The public app reads `GET /api/totals` without credentials. The response includes the reporting date and each displayed worker's number, name, position and two counts. Internal IDs, individual entries, notes and revisions stay private. Current names and positions come from the server at runtime. The repository contains no production roster.
 - The editor verifies the password on the server. The server allows up to five failed or pending checks in a rolling minute. Successful checks issue a random, temporary Secure, HttpOnly, SameSite=Lax cookie. The server checks its digest and expiration against the database for every private request. Record writes also require the application origin, JSON content type, a custom header and a matching revision number.
 - The D1 revisions table stores one snapshot with the server-generated change details in each insert. Conflicting saves return HTTP 409. A single snapshot is limited to about 900 KB. Backups include the active records only. Deleted values remain in the private audit history.
 - GitHub Pages and the server deploy separately. Configure `OWNER_PASSWORD_HASH` and `INITIAL_ROSTER` as server secrets in Sites. The latter is an ErrorTracker roster or backup used only until the first authorized initialization. Keep personal records and secrets outside version control.

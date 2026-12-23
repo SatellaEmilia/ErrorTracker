@@ -16,12 +16,17 @@ export type JournalItem = {
   action: Intent
   changes: Difference[]
 }
-export type PublicRow = { number: number; daily: number; total: number }
+export type PublicRow = { number: number; name: string; role: string; daily: number; total: number }
 export type Totals = { day: string; workers: PublicRow[] }
 
-// Field allowlist only. Never send IDs, work roles, timestamps, notes or names.
+// Only publish the current roster labels and counts. Entries and revisions stay private.
 export function totals(book: Book, day: string): Totals {
-  const rows = new Map(book.workers.map((w, i) => [w.id, { number: i + 1, daily: 0, total: 0 }]))
+  const rows = new Map(
+    book.workers.map((w, i) => [
+      w.id,
+      { number: i + 1, name: w.name, role: w.role, daily: 0, total: 0 },
+    ]),
+  )
   for (const entry of book.entries) {
     const row = rows.get(entry.worker)!
     row.total++

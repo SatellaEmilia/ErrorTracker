@@ -413,8 +413,8 @@ export function Dialogs({
       <p className="local-note">
         <ShieldCheck />
         {t(
-          'เฉพาะเจ้าของเห็นชื่อ หมายเหตุ และบันทึกการเปลี่ยนแปลง บุคคลทั่วไปเห็นเพียงหมายเลขและยอดรวม',
-          'Only the owner sees names, notes and changes. The public view contains worker numbers and totals.',
+          'ทุกคนดูชื่อ ตำแหน่ง และยอดข้อผิดพลาดได้ เฉพาะผู้ที่ปลดล็อกแล้วเท่านั้นที่แก้ไขข้อมูล ดูหมายเหตุ และดูประวัติการเปลี่ยนแปลงได้',
+          'Names, positions and totals are public. Unlock the editor to make changes and view notes or the change log.',
         )}
       </p>
       {action(

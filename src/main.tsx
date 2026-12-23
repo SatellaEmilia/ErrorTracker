@@ -1,10 +1,10 @@
 import { createRoot } from 'react-dom/client'
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { Fragment, useState, useEffect, useCallback, useRef } from 'react'
 import { CalendarDays, Globe, LockKeyhole, Eye, RefreshCw, Search, Check } from 'lucide-react'
 import '@fontsource-variable/noto-sans-thai/index.css'
 import './style.css'
 import './viewer.css'
-import { formatDay, type Text } from './model'
+import { displayRole, formatDay, type Text } from './model'
 import { Stats, SortButton, type Sort } from './Controls'
 import type { Totals } from './journal'
 
@@ -69,9 +69,14 @@ function Viewer() {
   }, [english])
   const num = (n: number) => String(n).padStart(2, '0')
   const workers = data?.workers || []
-  const filtered = workers.filter((w) => num(w.number).includes(query.trim().replace(/^#/, '')))
+  const term = query.trim().replace(/^#/, '').toLowerCase()
+  const filtered = workers.filter((w) =>
+    [num(w.number), w.name, w.role, displayRole(w.role, t)].some((item) =>
+      item?.toLowerCase().includes(term),
+    ),
+  )
   if (sort) filtered.sort((a, b) => (a[sort.key] - b[sort.key]) * (sort.desc ? -1 : 1))
-  const search = t('ค้นหาหมายเลขพนักงาน', 'Search worker number')
+  const search = t('ค้นหาชื่อ ตำแหน่ง หรือหมายเลข', 'Search name, position or number')
   const reload = t('รีเฟรชยอดรวม', 'Refresh totals')
   return (
     <div className="viewer">
@@ -92,7 +97,7 @@ function Viewer() {
             </button>
             <a className="open-editor" href={ownerSite + '/?edit=' + (english ? 'en' : 'th')}>
               <LockKeyhole />
-              {t('ดูชื่อและแก้ไข', 'View & edit')}
+              {t('แก้ไขข้อมูล', 'Edit')}
             </a>
           </div>
         </div>
@@ -127,7 +132,6 @@ function Viewer() {
                   <Search />
                   <input
                     type="search"
-                    inputMode="numeric"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={search}
@@ -149,7 +153,8 @@ function Viewer() {
                 </button>
               </div>
               <div className="public-row table-head">
-                <div>{t('พนักงาน', 'Worker')}</div>
+                <div>{t('ชื่อ-นามสกุล', 'Worker name')}</div>
+                <div className="position">{t('ตำแหน่ง', 'Position')}</div>
                 <div className="visual-count">{t('ข้อผิดพลาดวันนี้', 'Today’s errors')}</div>
                 <SortButton field="daily" sort={sort} setSort={setSort}>
                   {t('วันนี้', 'Today')}
@@ -161,9 +166,22 @@ function Viewer() {
               {filtered.map((w) => (
                 <article className="public-row" key={w.number}>
                   <div className="numbered">
-                    <span>{num(w.number)}</span>
-                    {t('พนักงาน', 'Worker')} {num(w.number)}
+                    <span className="worker-index">{num(w.number)}</span>
+                    <div className="identity">
+                      <span className="full-name">
+                        {(w.name || t('พนักงาน ', 'Worker ') + num(w.number))
+                          .split(/\s+/)
+                          .map((word, i) => (
+                            <Fragment key={i}>
+                              {i > 0 && ' '}
+                              <span>{word}</span>
+                            </Fragment>
+                          ))}
+                      </span>
+                      <small>{displayRole(w.role, t)}</small>
+                    </div>
                   </div>
+                  <div className="position">{displayRole(w.role, t)}</div>
                   <div className="visual-count" aria-hidden="true">
                     {Array.from({ length: 5 }, (_, i) => (
                       <span key={i} className={i < w.daily ? 'on' : ''}>
@@ -190,7 +208,7 @@ function Viewer() {
         )}
         <footer>
           <LockKeyhole />
-          {t('เฉพาะเจ้าของดูชื่อและแก้ไขข้อมูลได้', 'Only the owner can view names and edit records.')}
+          {t('กรอกรหัสผ่านเมื่อต้องการแก้ไขข้อมูล', 'Editing requires a password.')}
         </footer>
       </main>
     </div>

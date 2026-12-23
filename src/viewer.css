@@ -52,11 +52,11 @@
   margin-left: auto;
 }
 .viewer .search {
-  min-width: 255px;
+  min-width: 285px;
 }
 .public-row {
   display: grid;
-  grid-template-columns: 1.25fr 1.2fr 0.62fr 0.62fr;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 0.85fr) minmax(220px, 1.1fr) 0.55fr 0.55fr;
   align-items: center;
   min-height: 64px;
   border-top: 1px solid var(--line);
@@ -70,8 +70,25 @@
 .numbered {
   font-weight: 550;
   gap: 14px;
+  min-width: 0;
+  padding-right: 12px;
 }
-.numbered span {
+.identity {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.full-name > span {
+  display: inline-block;
+  max-width: 100%;
+}
+.identity small {
+  display: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+}
+.worker-index {
+  flex: none;
   display: grid;
   place-items: center;
   width: 36px;
@@ -96,6 +113,17 @@
 .visual-count svg {
   width: 16px;
   stroke-width: 3;
+}
+@media (max-width: 960px) {
+  .public-row {
+    grid-template-columns: minmax(0, 1fr) 225px 85px 85px;
+  }
+  .public-row .position {
+    display: none;
+  }
+  .identity small {
+    display: block;
+  }
 }
 @media (max-width: 740px) {
   .viewer .topbar {
@@ -122,7 +150,7 @@
     gap: 8px;
   }
   .public-row {
-    grid-template-columns: 1.4fr 0.85fr 0.9fr;
+    grid-template-columns: minmax(0, 1fr) 62px 68px;
     font-size: 15px;
     min-height: 57px;
   }
@@ -135,13 +163,31 @@
   .numbered {
     gap: 8px;
   }
-  .numbered span {
+  .worker-index {
     width: 30px;
     height: 30px;
     font-size: 13px;
   }
+  .public-row .count {
+    justify-content: center;
+  }
 }
 @media (max-width: 510px) {
+  .public-row {
+    grid-template-columns: minmax(0, 1fr) 54px 60px;
+    padding-inline: 12px;
+  }
+  .public-row .sort {
+    gap: 3px;
+  }
+  .numbered {
+    gap: 6px;
+    padding-right: 6px;
+  }
+  .worker-index {
+    width: 26px;
+    height: 26px;
+  }
   .viewer .topbar {
     gap: 5px;
   }
@@ -180,8 +226,18 @@
     width: 25px;
     height: 25px;
   }
-  .numbered span {
-    display: none;
+  .public-row {
+    grid-template-columns: minmax(0, 1fr) 51px 58px;
+    padding-inline: 10px;
+  }
+  .worker-index {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+  }
+  .numbered {
+    gap: 5px;
+    padding-right: 6px;
   }
   .viewer .heading h1 {
     font-size: 20px;

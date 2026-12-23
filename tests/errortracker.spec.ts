@@ -171,8 +171,8 @@ test('owner change log retains the error, its note, deletion and undo', async ({
   await changes.nth(2).locator('summary').click()
   await expect(changes.nth(2).locator('.difference')).toBeVisible()
   const publicData = await (await page.request.get(local + '/api/totals')).json()
-  expect(publicData.workers[0]).toEqual({ number: 1, daily: 1, total: 1 })
-  expect(JSON.stringify(publicData)).not.toMatch(/note|Demo|role|Seedy/)
+  expect(publicData.workers[0]).toEqual({ number: 1, name: 'Demo 1', role: 'Test', daily: 1, total: 1 })
+  expect(JSON.stringify(publicData)).not.toMatch(/note|changes|created|Seedy/)
 })
 test('anonymous requests, cross-origin posts and stale revisions cannot write', async ({
   page,

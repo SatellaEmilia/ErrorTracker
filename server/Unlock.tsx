@@ -75,8 +75,8 @@ export default function Unlock({ english }: { english: boolean }) {
           <h1>{t('ปลดล็อกการแก้ไข', 'Unlock editing')}</h1>
           <p>
             {t(
-              'ใส่รหัสผ่านเพื่อดูรายชื่อ บันทึกข้อผิดพลาด และดูประวัติการเปลี่ยนแปลง',
-              'Enter your password to view names, record errors and review changes.',
+              'ใส่รหัสผ่านเพื่อบันทึกข้อผิดพลาดหรือแก้ไขข้อมูลพนักงาน',
+              'Enter your password to record errors or update worker details.',
             )}
           </p>
           <form method="post" onSubmit={unlock}>
