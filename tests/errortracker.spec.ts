@@ -3,17 +3,11 @@ import { readFile } from 'node:fs/promises'
 
 const local = 'http://127.0.0.1:5179'
 test.describe.configure({ mode: 'serial' })
-test.skip(!process.env.TEST_OWNER, 'Requires the isolated local Sites editor with a test key.')
+test.skip(!process.env.TEST_OWNER, 'Requires the isolated local Sites editor with a test password.')
 test.beforeEach(async ({ page }) => {
-  // The dev server only accepts forms from its own origin.
-  await page.route(local + '/test-launch', (route) =>
-    route.fulfill({ contentType: 'text/html', body: '<body></body>' }),
-  )
-  await page.goto(local + '/test-launch')
-  await page.setContent(`<form method="post" action="${local}/api/open">
-    <input type="hidden" name="access" value="${'a'.repeat(64)}">
-    <button>Open</button></form>`)
-  await page.locator('button').click()
+  await page.goto(local + '/?edit=th')
+  await page.locator('#password').fill('test-only-unlock')
+  await page.locator('form button[type=submit]').click()
   await expect(page.locator('.worker-row').first()).toBeVisible()
   const current = await (await page.request.get(local + '/api/book')).json()
   const book = {
@@ -207,18 +201,32 @@ test('anonymous requests, cross-origin posts and stale revisions cannot write', 
   expect(v.version).toBe(current.version + 1)
 })
 
-test('shortcut access is private and locking closes it', async ({ page, request }) => {
+test('password prompt, old shortcut rejection and lock revocation', async ({ page, request }) => {
   const target = 'https://satellaemilia.github.io/ErrorTracker/'
   const direct = await request.get(local + '/', { maxRedirects: 0 })
-  expect(direct.headers().location).toBe(target)
+  expect(direct.status()).toBe(200)
+  expect(await direct.text()).toContain('type="password"')
   expect((await request.post(local + '/api/open', { form: { access: 'b'.repeat(64) } })).status()).toBe(
     403,
   )
-  const cookie = (await page.context().cookies()).find((c) => c.name === '__Host-errortracker')
+  const cookie = (await page.context().cookies()).find((c) => c.name === '__Host-errortracker-edit')
   expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Lax' })
   await page.route(target, (route) => route.fulfill({ body: 'Public' }))
   await page.locator('form[action="/api/lock"] button').click()
   await expect(page).toHaveURL(target)
   expect((await page.request.get(local + '/api/book')).status()).toBe(403)
   expect((await page.request.get(local + '/api/changes')).status()).toBe(403)
+  await page.context().addCookies([cookie!])
+  expect((await page.request.get(local + '/api/book')).status()).toBe(403)
+  await page.goto(local + '/?edit=en')
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
+  await page.getByLabel('Password', { exact: true }).fill('wrong-test-value')
+  await page.getByRole('button', { name: 'Unlock', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('Incorrect password')
+  await expect(page.locator('.worker-row')).toHaveCount(0)
+  await expect(page.locator('#password')).toHaveValue('')
+  expect((await page.request.get(local + '/api/book')).status()).toBe(403)
 })

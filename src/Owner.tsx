@@ -43,7 +43,25 @@ import { useBook } from './storage'
 import { Dialogs, type Panel } from './Dialogs'
 import { DatePicker, Filters, Marks, SortButton, Stats, type Sort } from './Controls'
 
-export default function Owner() {
+export default function Owner({ remaining }: { remaining: number }) {
+  useEffect(() => {
+    const expire = () => {
+      document.body.hidden = true
+      location.replace('/')
+    }
+    const timer = setTimeout(expire, remaining)
+    const end = Date.now() + remaining
+    const check = () => {
+      if (Date.now() >= end) expire()
+    }
+    window.addEventListener('focus', check)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('focus', check)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [remaining])
   const { book, save, problem, failure, revision, loading, saving } = useBook()
   const [english, setEnglish] = useState(() => {
     try {
@@ -287,8 +305,8 @@ export default function Owner() {
         {problem ? (
           <div role="alert" className="warning">
             {t(
-              'เปิดข้อมูลไม่ได้ โปรดเปิดไฟล์ทางลัดส่วนตัวอีกครั้ง',
-              'Could not load private data. Reopen the private shortcut.',
+              'เปิดข้อมูลไม่ได้ โปรดรีเฟรชหน้าเว็บและใส่รหัสผ่านอีกครั้ง',
+              'Could not load private data. Refresh this page and enter your password again.',
             )}
           </div>
         ) : loading ? (

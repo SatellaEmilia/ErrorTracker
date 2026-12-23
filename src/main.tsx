@@ -90,6 +90,10 @@ function Viewer() {
               <Globe />
               {t('EN', 'ไทย')}
             </button>
+            <a className="open-editor" href={ownerSite + '/?edit=' + (english ? 'en' : 'th')}>
+              <LockKeyhole />
+              {t('ดูชื่อและแก้ไข', 'View & edit')}
+            </a>
           </div>
         </div>
       </header>

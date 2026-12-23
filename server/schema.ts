@@ -11,3 +11,15 @@ export const revisions = sqliteTable('revisions', {
   book: text('book').notNull(),
   changes: text('changes').notNull(),
 })
+
+// Only a digest of each temporary editor cookie is stored.
+export const editGrants = sqliteTable('edit_grants', {
+  digest: text('digest').primaryKey(),
+  expires: integer('expires').notNull(),
+})
+
+// Bound password checks across all clients of this single-owner application.
+export const unlockAttempts = sqliteTable('unlock_attempts', {
+  id: text('id').primaryKey(),
+  time: integer('time').notNull(),
+})

@@ -21,7 +21,11 @@ test('public screen uses only numbered totals without private editing controls',
   }
   await expect(page.locator('article.public-row')).toHaveCount(data.workers.length)
   await expect(page.locator('.mark,.more-mark,.export,.import,.add,textarea,[type=file]')).toHaveCount(0)
-  await expect(page.locator('.signin,a,form')).toHaveCount(0)
+  await expect(page.locator('.signin,form,input[type=password]')).toHaveCount(0)
+  await expect(page.locator('a.open-editor')).toHaveAttribute(
+    'href',
+    'https://errortracker-owner.emiliabluuu.chatgpt.site/?edit=th',
+  )
   await expect(page.locator('body')).not.toContainText(/sign[ -]?in|log[ -]?in|เข้าสู่ระบบ/i)
   for (const width of [320, 390, 768, 1024, 1366]) {
     await page.setViewportSize({ width, height: 844 })

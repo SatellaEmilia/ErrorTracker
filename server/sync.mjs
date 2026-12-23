@@ -17,7 +17,7 @@ for (const filename of [
 ]) {
   await copy('src/' + filename, 'app/tracker/' + filename)
 }
-for (const filename of ['layout.tsx', 'page.tsx', 'records.ts'])
+for (const filename of ['layout.tsx', 'page.tsx', 'records.ts', 'password.ts', 'Unlock.tsx'])
   await copy('server/' + filename, 'app/' + filename)
 await copy('server/schema.ts', 'db/schema.ts')
 for (const [route, handler] of [
@@ -30,7 +30,11 @@ for (const [route, handler] of [
   await mkdir(resolve(site, 'app/api', route), { recursive: true })
   await writeFile(
     resolve(site, 'app/api', route, 'route.ts'),
-    "export const dynamic='force-dynamic'\nexport {" + handler + "} from '../../records'\n",
+    "export const dynamic='force-dynamic'\nexport {" +
+      handler +
+      "} from '../../" +
+      (['open', 'lock'].includes(route) ? 'password' : 'records') +
+      "'\n",
   )
 }
 await copy('public/errortracker.svg', 'public/errortracker.svg')
