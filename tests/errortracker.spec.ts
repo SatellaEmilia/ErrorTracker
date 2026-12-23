@@ -97,6 +97,42 @@ test('targeted recording requires a reason and publishes only that reason for th
   expect((await (await request.get(local + '/api/history?worker=3')).json()).items).toEqual([])
 })
 
+test('anonymous reports publish only the requested month or year and never private notes', async ({
+  page,
+  request,
+}) => {
+  const { version, book } = await (await page.request.get(local + '/api/book')).json()
+  book.entries = ['2024-02-29', '2024-02-01', '2024-01-31', '2023-02-01'].map((day, i) => ({
+    day,
+    worker: i === 2 ? '02' : '01',
+    id: 'example-' + i,
+    created: Date.now(),
+    reason: 'Reason ' + i,
+    note: 'Not public',
+  }))
+  const saved = await page.request.post(local + '/api/book', {
+    headers: { origin: local, 'x-errortracker': 'save' },
+    data: { version, book, action: 'edit' },
+  })
+  expect(saved.status()).toBe(200)
+  const url = local + '/api/report?period='
+  const response = await request.get(url + '2024-02')
+  expect(response.status()).toBe(200)
+  expect(response.headers()['cache-control']).toBe('no-store')
+  const month = await response.json()
+  expect(month.workers[0].items).toEqual([
+    { day: '2024-02-29', reason: 'Reason 0' },
+    { day: '2024-02-01', reason: 'Reason 1' },
+  ])
+  expect(month.workers[0].count).toBe(2)
+  expect(month.workers[1].count).toBe(0)
+  const year = await (await request.get(url + '2024')).json()
+  expect(year.months).toEqual([1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+  expect(year.workers[1].count).toBe(1)
+  expect(JSON.stringify([month, year])).not.toMatch(/Not public|note|example-|created|Reason 3|changes/)
+  expect((await request.get(url + '2024-13')).status()).toBe(400)
+})
+
 test('Thai quick checks, overflow, undo, daily navigation, calendar, notes and history', async ({
   page,
 }) => {

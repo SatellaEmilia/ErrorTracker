@@ -24,6 +24,7 @@ for (const [route, handler] of [
   ['book', 'readBook as GET,saveBook as POST'],
   ['changes', 'readChanges as GET'],
   ['totals', 'readTotals as GET'],
+  ['report', 'readReport as GET'],
   ['history', 'readHistory as GET'],
   ['open', 'openOwner as POST'],
   ['lock', 'lockOwner as POST'],

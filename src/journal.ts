@@ -25,16 +25,63 @@ export type PublicHistory = {
   items: { day: string; reason: string }[]
 }
 
+export type ReportRow = PublicHistory & { role: string; count: number; archived: boolean }
+export type PeriodReport = {
+  day: string
+  period: string
+  firstYear: number
+  workers: ReportRow[]
+  months?: number[]
+}
+
+const newestFirst = (a: Entry, b: Entry) => b.day.localeCompare(a.day) || b.created - a.created
+const publishedItems = (entries: Entry[]) =>
+  entries
+    .filter((e) => e.reason?.trim())
+    .sort(newestFirst)
+    .map((e) => ({ day: e.day, reason: e.reason! }))
+
+export function validPeriod(period: string, day: string) {
+  return /^[1-9]\d{3}(-(0[1-9]|1[0-2]))?$/.test(period) && period <= day.slice(0, period.length)
+}
+
+// Group by the selected work date, including backdated entries. Never copy a private note.
+export function periodReport(book: Book, period: string, day: string): PeriodReport {
+  if (!validPeriod(period, day)) throw Error('Invalid reporting period')
+  const months = period.length === 4 ? Array<number>(12).fill(0) : undefined
+  const groups = new Map<string, Entry[]>()
+  let firstYear = Number(day.slice(0, 4))
+  for (const e of book.entries) {
+    firstYear = Math.min(firstYear, Number(e.day.slice(0, 4)))
+    if (!e.day.startsWith(period) || e.day > day) continue
+    if (!groups.has(e.worker)) groups.set(e.worker, [])
+    groups.get(e.worker)!.push(e)
+    if (months) months[Number(e.day.slice(5, 7)) - 1]++
+  }
+  const workers = book.workers.flatMap((w, i) => {
+    const entries = groups.get(w.id) || []
+    if (w.archived && !entries.length) return []
+    return [
+      {
+        number: i + 1,
+        name: w.name,
+        role: w.role,
+        archived: !!w.archived,
+        count: entries.length,
+        items: publishedItems(entries),
+      },
+    ]
+  })
+  return { day, period, firstYear, workers, ...(months ? { months } : {}) }
+}
+
 // Never use a note as a fallback for an old record. Only the separate public field is publishable.
 export function publicHistory(book: Book, number: number, day: string): PublicHistory | null {
   const worker = book.workers[number - 1]
   if (!worker) return null
   const entries = book.entries.filter((e) => e.worker === worker.id)
   if (worker.archived && !entries.some((e) => e.day === day)) return null
-  const items = entries
-    .filter((e) => e.reason?.trim())
-    .sort((a, b) => b.day.localeCompare(a.day) || b.created - a.created)
-    .map((e) => ({ day: e.day, reason: e.reason! }))
+  const items = publishedItems(entries)
   return { number, name: worker.name, items }
 }
 

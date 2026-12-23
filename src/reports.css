@@ -1,0 +1,374 @@
+.report-nav {
+  margin-left: 42px;
+  gap: 28px;
+}
+.report-nav button {
+  white-space: nowrap;
+}
+.report-nav button[aria-current] {
+  color: var(--forest);
+  font-weight: 650;
+}
+.report-nav button[aria-current]::after {
+  background: var(--ochre);
+}
+.report-nav button svg.lucide {
+  width: 18px;
+  height: 18px;
+}
+.period-picker,
+.period-picker label,
+.period-caption {
+  display: flex;
+  align-items: center;
+}
+.period-picker {
+  gap: 2px;
+  border: 1px solid #c3dbbe4d;
+  border-radius: 15px;
+  background: #07362ee8;
+  color: #f9fbed;
+}
+.period-picker button {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  color: var(--gold);
+}
+.period-picker button:enabled:hover,
+.period-picker label:hover {
+  background: #ffffff16;
+}
+.period-picker :is(button, select):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 0;
+}
+.period-picker label {
+  position: relative;
+  border-radius: 10px;
+}
+.period-picker label + label {
+  box-shadow: -1px 0 #adc6b447;
+  border-radius: 0;
+}
+.period-picker select {
+  appearance: none;
+  background: none;
+  outline: none;
+  border: 0;
+  border-radius: 10px;
+  padding: 0 26px 0 10px;
+  height: 40px;
+  font-weight: 550;
+  text-align-last: center;
+  font-size: 15px;
+}
+.period-picker option {
+  color: var(--forest);
+  background: white;
+}
+.period-picker option:disabled {
+  color: #99a59e;
+}
+.period-picker label svg {
+  position: absolute;
+  right: 7px;
+  width: 14px;
+  pointer-events: none;
+  color: #e3eada;
+}
+.period-caption {
+  gap: 8px;
+  color: var(--green);
+  margin-top: 16px;
+  font-size: 15px;
+  font-weight: 550;
+}
+.period-caption strong {
+  color: var(--gold-ink);
+  margin-left: auto;
+}
+.period-roster .public-row {
+  grid-template-columns: 60px minmax(0, 1.3fr) minmax(0, 0.75fr) 140px minmax(0, 1.1fr) 42px;
+}
+.period-roster .name-hint,
+.period-roster .numbered > svg {
+  display: none;
+}
+.latest-reason,
+.reason-column {
+  margin-left: 26px;
+}
+.latest-reason {
+  justify-content: flex-start;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 450;
+  text-align: left;
+  min-width: 0;
+  color: #365647;
+}
+.latest-reason span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.latest-reason small {
+  color: var(--green);
+  flex: none;
+  font-size: 13px;
+  font-weight: 650;
+}
+.period-roster .row-edit svg {
+  width: 20px;
+  height: 20px;
+}
+.day-value:hover,
+.latest-reason:hover {
+  box-shadow: inset 0 -2px #ad8334;
+}
+.archive-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: 6px;
+}
+.month-chart {
+  margin-bottom: 24px;
+  padding: 20px var(--pad) 14px;
+}
+.month-chart > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.month-chart h2 {
+  font-size: 18px;
+  color: var(--forest);
+}
+.month-chart > div:first-child span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.month-bars {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  margin: 10px -4px 0;
+}
+.month-bars button {
+  border-radius: 12px;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 8px 0 5px;
+}
+.month-bars button:enabled:hover,
+.month-bars button:focus-visible {
+  background: var(--light);
+}
+.month-bars button strong {
+  color: var(--forest);
+  font-size: 15px;
+}
+.month-bars .track {
+  background: #ebf1e9;
+  width: min(38%, 28px);
+  height: 52px;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 6px 6px 2px 2px;
+  overflow: hidden;
+}
+.month-bars .track span {
+  width: 100%;
+  background: var(--green);
+  border-radius: inherit;
+}
+.month-bars button:enabled:hover .track span {
+  background: var(--ochre);
+}
+@media (max-width: 1160px) {
+  .viewer .utilities {
+    gap: 13px;
+  }
+  .report-nav {
+    margin-left: 18px;
+    gap: 18px;
+  }
+  .report-nav button {
+    gap: 5px;
+    font-size: 14px;
+  }
+  .period-roster .public-row {
+    grid-template-columns: 50px minmax(0, 1.25fr) minmax(0, 0.64fr) 110px minmax(0, 1fr) 38px;
+  }
+  .latest-reason,
+  .reason-column {
+    margin-left: 14px;
+  }
+}
+@media (min-width: 961px) and (max-width: 1050px) {
+  .report-nav button svg.lucide {
+    display: none;
+  }
+  .report-nav {
+    gap: 14px;
+    margin-left: 10px;
+  }
+}
+@media (max-width: 960px) {
+  .period-roster .public-row {
+    grid-template-columns: 48px minmax(0, 1fr) 115px minmax(0, 1fr) 40px;
+  }
+  .period-picker button {
+    width: 34px;
+  }
+  .period-picker select {
+    font-size: 14px;
+  }
+  .period-overview .overview-heading {
+    gap: 12px;
+  }
+  .period-overview .landscape:before {
+    background: linear-gradient(90deg, #0b4135 6%, #0b4135df 44%, transparent 81%);
+  }
+}
+@media (max-width: 740px) {
+  .viewer .topbar {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 3px;
+    padding-top: 12px;
+  }
+  .report-nav {
+    margin: 0;
+    justify-content: space-around;
+    gap: 0;
+    height: 46px;
+  }
+  .report-nav button {
+    flex: 1;
+    font-size: 14px;
+  }
+  .report-nav button[aria-current]::after {
+    left: 12%;
+    right: 12%;
+  }
+  .period-overview .overview-heading {
+    gap: 10px;
+  }
+  .period-overview .stats {
+    margin-top: 19px;
+  }
+  .period-overview .landscape:before {
+    background:
+      linear-gradient(0deg, #0b4135 35%, transparent 68%),
+      linear-gradient(90deg, #0b4135 10%, #0b4135c9 35%, transparent 80%);
+  }
+  .period-roster .public-row {
+    grid-template-columns: minmax(0, 1fr) 108px 38px;
+  }
+  .period-roster .reason-column {
+    display: none;
+  }
+  .period-roster .row-edit {
+    grid-area: 1/3;
+  }
+  .latest-reason {
+    grid-area: 2/1/3/-1;
+    margin: 0;
+    padding: 3px 0 4px 41px;
+    min-height: 32px;
+    font-size: 13px;
+  }
+  .month-chart {
+    margin-bottom: 16px;
+    padding-block: 15px 10px;
+  }
+  .month-chart h2 {
+    font-size: 16px;
+  }
+  .month-chart > div:first-child span {
+    font-size: 12px;
+  }
+  .month-bars {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .month-bars .track {
+    height: 30px;
+    width: 18px;
+  }
+  .month-bars button {
+    gap: 3px;
+    padding: 4px 0;
+    font-size: 12px;
+  }
+  .month-bars button strong {
+    font-size: 13px;
+  }
+}
+@media (max-width: 540px) {
+  .period-roster .public-row {
+    grid-template-columns: minmax(0, 1fr) 78px 32px;
+  }
+  .period-picker {
+    background: #06382ef7;
+    gap: 0;
+  }
+  .period-picker button {
+    width: 37px;
+  }
+  .period-picker select {
+    padding-left: 6px;
+    padding-right: 21px;
+  }
+  .period-picker label svg {
+    right: 4px;
+  }
+  .period-overview .landscape {
+    background-size: auto 132px;
+    background-position: right -10px top;
+  }
+  .period-overview .landscape:before {
+    background:
+      linear-gradient(0deg, #0b4135 37%, transparent 66%),
+      linear-gradient(90deg, #0b4135 12%, #0b4135da 44%, transparent 76%);
+  }
+}
+@media (max-width: 400px) {
+  .latest-reason {
+    padding-left: 0;
+  }
+  .report-nav button {
+    font-size: 13px;
+  }
+  .period-caption {
+    font-size: 14px;
+  }
+  .month-chart > div:first-child {
+    gap: 1px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .viewer .utilities {
+    gap: 9px;
+  }
+}
+@media (max-width: 355px) {
+  .report-nav button svg.lucide {
+    width: 14px;
+  }
+  .period-picker button {
+    width: 33px;
+  }
+  .period-picker select {
+    font-size: 13px;
+  }
+  .viewer .utilities {
+    gap: 7px;
+  }
+}

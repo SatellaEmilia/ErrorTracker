@@ -6,6 +6,12 @@ The GitHub Pages dashboard displays worker names, positions, today's error count
 
 Anyone with the link can read the roster, counts and published reasons. Keep personal details out of public reasons. Existing notes, new private notes, backups, previous versions and editing require the editor password. Keep the password private. Anyone with the password or an unlocked browser can use the owner's permissions.
 
+## Monthly and yearly reports
+
+Open the [monthly report](https://satellaemilia.github.io/ErrorTracker/#monthly) or [yearly report](https://satellaemilia.github.io/ErrorTracker/#yearly). Choose a month and year or use the arrows. Select a month in the yearly chart to drill down, then select a worker for dated reasons in that period. The Thai display uses Buddhist calendar years. A link such as `#2026-02` opens a specific month.
+
+Reports count the selected work date, including backdated records. They show active workers with zero counts and include archived workers who had entries in the period. Names and roles reflect the current roster. Records with no public reason still count. The report service accepts `GET /api/report?period=YYYY-MM` or `YYYY` and only returns dates through today in Bangkok.
+
 ## Owner workflow
 
 1. Select **Edit** on the dashboard, tap the pencil next to one worker, or open the desktop shortcut. Enter the password and select **Unlock**.

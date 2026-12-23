@@ -1,7 +1,14 @@
 import { env } from 'cloudflare:workers'
 import { answer, db, owner } from './password'
 import { hasReason, parseData, type Book } from './tracker/model'
-import { differences, totals, publicHistory, type Intent } from './tracker/journal'
+import {
+  differences,
+  totals,
+  publicHistory,
+  periodReport,
+  validPeriod,
+  type Intent,
+} from './tracker/journal'
 
 type State = { version: number; book: string }
 async function latest() {
@@ -30,6 +37,12 @@ function publicResponse(result: unknown, status = 200) {
 }
 export async function readTotals() {
   return publicResponse(totals((await latest()).book, bangkokDay()))
+}
+export async function readReport(req: Request) {
+  const day = bangkokDay()
+  const period = new URL(req.url).searchParams.get('period') || ''
+  if (!validPeriod(period, day)) return publicResponse({ error: 'invalid' }, 400)
+  return publicResponse(periodReport((await latest()).book, period, day))
 }
 export async function readHistory(req: Request) {
   const number = new URL(req.url).searchParams.get('worker')

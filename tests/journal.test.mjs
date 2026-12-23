@@ -1,7 +1,49 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { initialBook, newEntry } from '../src/model.ts'
-import { totals, differences, publicHistory } from '../src/journal.ts'
+import { totals, differences, publicHistory, periodReport, validPeriod } from '../src/journal.ts'
+
+test('reports count the work date across leap days, year boundaries and private legacy notes', () => {
+  const book = initialBook()
+  const day = '2025-02-15'
+  book.workers[2].archived = true
+  book.workers[3].archived = true
+  book.entries = [
+    newEntry('01', '2023-12-31', 'Previous year'),
+    newEntry('01', '2024-01-01', 'New year'),
+    { ...newEntry('01', '2024-02-29', 'Leap day'), note: 'Private text' },
+    { id: 'legacy', day: '2024-02-28', created: 1, worker: '01', note: 'Private legacy note' },
+    newEntry('01', '2024-02-02', 'Early February'),
+    newEntry('02', '2024-03-01', 'March'),
+    newEntry('03', '2024-02-11', 'Archived'),
+    newEntry('01', '2025-02-14', 'Other year'),
+    newEntry('01', '2025-02-16', 'Future'),
+  ]
+  const month = periodReport(book, '2024-02', day)
+  assert.equal(month.firstYear, 2023)
+  assert.equal(month.workers.length, 12)
+  assert.equal(month.workers[0].count, 3)
+  assert.deepEqual(month.workers[0].items, [
+    { day: '2024-02-29', reason: 'Leap day' },
+    { day: '2024-02-02', reason: 'Early February' },
+  ])
+  assert.equal(month.workers[1].count, 0)
+  assert.equal(month.workers[2].count, 1)
+  assert.ok(
+    !/note|Private|created|worker":"01|Previous year|Other year|March/.test(JSON.stringify(month)),
+  )
+  const year = periodReport(book, '2024', day)
+  assert.deepEqual(year.months, [1, 4, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+  assert.equal(year.workers[0].count, 4)
+  assert.equal(
+    year.workers.reduce((sum, w) => sum + w.count, 0),
+    year.months.reduce((a, b) => a + b, 0),
+  )
+  assert.equal(periodReport(book, '2025', day).workers[0].count, 1)
+  assert.ok(periodReport(book, '2024-10', day).workers.every((w) => !w.count && !w.items.length))
+  for (const period of ['', '2024-00', '2024-13', '2024-2', '2025-03', '2026', '2024-01-02', 'x'])
+    assert.equal(validPeriod(period, day), false)
+})
 
 test('public history shows only explicitly public reasons for the requested worker, newest first', () => {
   const book = initialBook()
