@@ -66,10 +66,10 @@ function App() {
   const [toast, setToast] = useState<{ message: string; undo?: Book; entry?: Entry } | null>(null)
   const [limit, setLimit] = useState(50)
   const fileInput = useRef<HTMLInputElement>(null)
-  const title = history ? t('ประวัติข้อผิดพลาด', 'Error history') : t('บันทึกข้อผิดพลาด', 'Error tracker')
+  const title = history ? t('ประวัติข้อผิดพลาด', 'Error history') : t('บันทึกข้อผิดพลาด', 'Daily error log')
   useEffect(() => {
     document.documentElement.lang = english ? 'en' : 'th'
-    document.title = 'Tally · ' + title
+    document.title = 'ErrorTracker · ' + title
     try {
       localStorage.setItem('worker-tally.lang', english ? 'en' : 'th')
     } catch {
@@ -198,8 +198,8 @@ function App() {
               setPicked('')
             }}
           >
-            <img src="./tally.svg?v=2" alt="" />
-            Tally
+            <img src="./errortracker.svg" alt="" />
+            ErrorTracker
           </button>
           <nav aria-label={t('เมนูหลัก', 'Main navigation')}>
             <button aria-current={!history ? 'page' : undefined} onClick={() => navigate(false)}>

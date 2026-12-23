@@ -40,7 +40,7 @@ test('roster merges by id without moving or losing existing entries', () => {
   book.entries = [newEntry('02', '2026-12-23')]
   const roster = parseData(
     JSON.stringify({
-      type: 'tally-roster-v1',
+      type: 'errortracker-roster-v1',
       workers: [{ id: '02', name: 'Test', role: 'QA', ignored: 'discard' }],
     }),
   )

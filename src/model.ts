@@ -1,8 +1,9 @@
 export type Worker = { id: string; name: string; role: string; archived?: boolean }
 export type Entry = { id: string; worker: string; day: string; created: number; note: string }
-export type Book = { type: 'tally-backup-v1'; workers: Worker[]; entries: Entry[] }
-export type Roster = { type: 'tally-roster-v1'; workers: Worker[] }
+export type Book = { type: 'errortracker-backup-v1'; workers: Worker[]; entries: Entry[] }
+export type Roster = { type: 'errortracker-roster-v1'; workers: Worker[] }
 export type Text = (th: string, en: string) => string
+// Keep the original storage key so the renamed site opens existing worker records.
 export const storeKey = 'worker-tally.book.v1'
 
 const roles: Record<string, string> = {
@@ -18,7 +19,7 @@ const roles: Record<string, string> = {
 
 export function initialBook(): Book {
   return {
-    type: 'tally-backup-v1',
+    type: 'errortracker-backup-v1',
     entries: [],
     workers: [
       '',
@@ -92,8 +93,11 @@ const plain = (v: unknown, max: number) => typeof v === 'string' && v.length <= 
 const validId = (id: string) => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(id)
 export function parseData(raw: string): Book | Roster {
   const file = JSON.parse(raw.replace(/^\uFEFF/, ''))
-  if (!['tally-roster-v1', 'tally-backup-v1'].includes(file.type) || !Array.isArray(file.workers)) {
-    throw Error('Invalid Tally file')
+  // Accept files and browser records saved before the name change.
+  if (file.type === 'tally-roster-v1') file.type = 'errortracker-roster-v1'
+  if (file.type === 'tally-backup-v1') file.type = 'errortracker-backup-v1'
+  if (!['errortracker-roster-v1', 'errortracker-backup-v1'].includes(file.type) || !Array.isArray(file.workers)) {
+    throw Error('Invalid ErrorTracker file')
   }
   const ids = new Set<string>()
   const workers = file.workers.map((w: Worker) => {
@@ -103,13 +107,13 @@ export function parseData(raw: string): Book | Roster {
       !plain(w.name, 100) ||
       !plain(w.role, 60) ||
       (w.archived !== undefined && typeof w.archived !== 'boolean') ||
-      (file.type === 'tally-roster-v1' && !w.name.trim())
+      (file.type === 'errortracker-roster-v1' && !w.name.trim())
     )
       throw Error('Invalid worker')
     ids.add(w.id)
     return { id: w.id, name: w.name.trim(), role: w.role.trim(), archived: Boolean(w.archived) }
   })
-  if (file.type === 'tally-roster-v1') {
+  if (file.type === 'errortracker-roster-v1') {
     if (!workers.length) throw Error('Empty roster')
     return { type: file.type, workers }
   }

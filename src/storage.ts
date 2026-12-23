@@ -6,7 +6,7 @@ function readBook() {
     const raw = localStorage.getItem(storeKey)
     if (!raw) return { raw, book: initialBook(), problem: false }
     const book = parseData(raw)
-    if (book.type === 'tally-backup-v1') return { raw, book, problem: false }
+    if (book.type === 'errortracker-backup-v1') return { raw, book, problem: false }
   } catch {
     /* Keep existing data untouched when the browser blocks reads or a file is damaged. */
   }

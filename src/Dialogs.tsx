@@ -75,7 +75,7 @@ export function Dialogs({
     </button>
   )
   function backup() {
-    download('Tally-backup-' + localDay() + '.json', JSON.stringify(book, null, 2), 'application/json')
+    download('ErrorTracker-backup-' + localDay() + '.json', JSON.stringify(book, null, 2), 'application/json')
   }
   function exportLog() {
     const output = csv([
@@ -97,7 +97,7 @@ export function Dialogs({
         ]
       }),
     ])
-    download('Tally-history-' + localDay() + '.csv', output, 'text/csv;charset=utf-8')
+    download('ErrorTracker-history-' + localDay() + '.csv', output, 'text/csv;charset=utf-8')
     close()
   }
   function exportSummary() {
@@ -111,7 +111,7 @@ export function Dialogs({
         .map((w) => [displayName(w, t), displayRole(w.role, t), numbers.get(w.id) || 0]),
     ])
     download(
-      'Tally-summary-' + (visibleEntries ? 'history' : day) + '.csv',
+      'ErrorTracker-summary-' + (visibleEntries ? 'history' : day) + '.csv',
       output,
       'text/csv;charset=utf-8',
     )
@@ -287,7 +287,7 @@ export function Dialogs({
   }
   if (panel.kind === 'import') {
     const file = panel.file
-    const restoring = file.type === 'tally-backup-v1'
+    const restoring = file.type === 'errortracker-backup-v1'
     return modal(
       restoring ? t('กู้คืนข้อมูล', 'Restore backup') : t('นำเข้ารายชื่อ', 'Import roster'),
       <>
@@ -342,8 +342,8 @@ export function Dialogs({
       t('นำเข้าไม่สำเร็จ', 'Import failed'),
       <p>
         {t(
-          'เลือกไฟล์ JSON รายชื่อหรือข้อมูลสำรองของ Tally ข้อมูลเดิมยังอยู่ครบ',
-          'Choose a valid Tally JSON roster or backup. Your current data is unchanged.',
+          'เลือกไฟล์ JSON รายชื่อหรือข้อมูลสำรองของ ErrorTracker ข้อมูลเดิมยังอยู่ครบ',
+          'Choose a valid ErrorTracker JSON roster or backup. Your current data is unchanged.',
         )}
       </p>,
     )
@@ -416,7 +416,7 @@ export function Dialogs({
       {action(
         Upload,
         t('นำเข้ารายชื่อหรือกู้คืนข้อมูล', 'Import roster or restore backup'),
-        t('เลือกไฟล์ JSON ของ Tally', 'Choose a Tally JSON file'),
+        t('เลือกไฟล์ JSON ของ ErrorTracker', 'Choose a ErrorTracker JSON file'),
         openFile,
       )}
       {action(

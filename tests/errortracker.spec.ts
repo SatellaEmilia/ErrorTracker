@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises'
 test.beforeEach(async ({ page }) => {
   await page.goto('./')
   await expect(page.locator('.worker-row')).toHaveCount(13)
+  await expect(page.locator('.brand')).toHaveText('ErrorTracker')
+  await expect(page).toHaveTitle(/^ErrorTracker · /)
 })
 
 test('Thai quick checks, overflow, undo, daily navigation, calendar, notes and history', async ({
@@ -58,11 +60,14 @@ test('private roster import, CSV export, backup, restore and invalid imports', a
   await page.locator('.export').click()
   const download = page.waitForEvent('download')
   await page.getByText('สรุปรายคน (CSV)').click()
+  expect((await download).suggestedFilename()).toMatch(/^ErrorTracker-summary-/)
   expect(await readFile(await (await download).path(), 'utf8')).toContain('"Test Worker","ฝ่ายแบบ","1"')
   await page.locator('.export').click()
   const backup = page.waitForEvent('download')
   await page.getByText('สำรองข้อมูล (JSON)').click()
+  expect((await backup).suggestedFilename()).toMatch(/^ErrorTracker-backup-/)
   const path = await (await backup).path()
+  expect(JSON.parse(await readFile(path, 'utf8')).type).toBe('errortracker-backup-v1')
   await row.locator('.more-mark').click()
   await input.setInputFiles(path)
   await page.getByText('แทนที่ข้อมูล').click()
@@ -117,7 +122,24 @@ test('phone, tablet and desktop layouts, both languages', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })
 
-test('storage failure does not show a successful tally', async ({ page }) => {
+test('records and language saved under the previous name still load', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem('worker-tally.lang', 'en')
+    localStorage.setItem('worker-tally.book.v1', JSON.stringify({
+      type: 'tally-backup-v1',
+      workers: [{ id: '01', name: 'Test worker', role: 'QA' }],
+      entries: [{ id: 'test-entry', worker: '01', created: Date.now(), day: '2026-01-01', note: 'Test note' }],
+    }))
+  })
+  await page.reload()
+  await expect(page.locator('.worker-name')).toContainText('Test worker')
+  await expect(page.locator('.all-count')).toContainText('1')
+  await page.getByRole('button', { name: 'History', exact: true }).click()
+  await expect(page.locator('.log-entry')).toContainText('Test note')
+  await expect(page).toHaveTitle('ErrorTracker · Error history')
+})
+
+test('storage failure does not show a successful save', async ({ page }) => {
   await page.evaluate(() => {
     Storage.prototype.setItem = () => {
       throw new Error('Simulated storage problem')

@@ -4,11 +4,11 @@ export default defineConfig({
   testMatch: '**/*.spec.ts',
   timeout: 20000,
   use: {
-    baseURL: process.env.TALLY_URL || 'http://127.0.0.1:4182/',
+    baseURL: process.env.ERRORTRACKER_URL || 'http://127.0.0.1:4182/',
     timezoneId: 'Asia/Bangkok',
     channel: process.env.CHROME_CHANNEL || 'chrome',
   },
-  webServer: process.env.TALLY_URL
+  webServer: process.env.ERRORTRACKER_URL
     ? undefined
     : {
         command: 'npm run preview -- --host 127.0.0.1 --port 4182 --strictPort',

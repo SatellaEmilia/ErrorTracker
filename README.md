@@ -1,6 +1,6 @@
-# Tally
+# ErrorTracker
 
-[Open Tally on GitHub Pages](https://satellaemilia.github.io/worker-tally/)
+[Open ErrorTracker on GitHub Pages](https://satellaemilia.github.io/ErrorTracker/)
 
 A Thai and English daily error log. Each worker has a row of checkboxes and a running count. The initial roster contains 13 numbered rows with zero entries.
 
@@ -24,7 +24,7 @@ Use **Export → Back up data (JSON)** before clearing browser data or switching
 
 ```json
 {
-  "type": "tally-roster-v1",
+  "type": "errortracker-roster-v1",
   "workers": [
     { "id": "01", "name": "Example worker", "role": "Example position" }
   ]
