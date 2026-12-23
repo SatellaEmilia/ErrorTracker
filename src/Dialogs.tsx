@@ -8,7 +8,7 @@ import {
   FileJson,
   FileSpreadsheet,
   History,
-  MonitorCheck,
+  ShieldCheck,
   Trash2,
   Upload,
 } from 'lucide-react'
@@ -75,7 +75,11 @@ export function Dialogs({
     </button>
   )
   function backup() {
-    download('ErrorTracker-backup-' + localDay() + '.json', JSON.stringify(book, null, 2), 'application/json')
+    download(
+      'ErrorTracker-backup-' + localDay() + '.json',
+      JSON.stringify(book, null, 2),
+      'application/json',
+    )
   }
   function exportLog() {
     const output = csv([
@@ -294,8 +298,8 @@ export function Dialogs({
         <p>
           {restoring
             ? t(
-                'ไฟล์นี้จะแทนที่รายชื่อและประวัติทั้งหมดในเบราว์เซอร์นี้',
-                'This backup will replace all workers and history in this browser.',
+                'ไฟล์นี้จะแทนที่รายชื่อและข้อผิดพลาดบนเซิร์ฟเวอร์ ประวัติการเปลี่ยนแปลงยังอยู่',
+                'This backup replaces the saved workers and errors. Previous changes remain in the change log.',
               )
             : t(
                 'อัปเดตชื่อและตำแหน่งตามรหัสพนักงาน โดยเก็บประวัติเดิมไว้ ตรวจสอบลำดับก่อนยืนยัน',
@@ -407,16 +411,16 @@ export function Dialogs({
     t('การตั้งค่า', 'Settings'),
     <>
       <p className="local-note">
-        <MonitorCheck />
+        <ShieldCheck />
         {t(
-          'ข้อมูลเก็บไว้ในเบราว์เซอร์นี้เท่านั้น หากล้างข้อมูลเว็บไซต์หรือเปลี่ยนอุปกรณ์ ให้สำรองข้อมูลก่อน',
-          'Data stays in this browser. Back up before clearing site data or changing devices.',
+          'เฉพาะเจ้าของเห็นชื่อ หมายเหตุ และบันทึกการเปลี่ยนแปลง บุคคลทั่วไปเห็นเพียงหมายเลขและยอดรวม',
+          'Only the owner sees names, notes and changes. The public view contains worker numbers and totals.',
         )}
       </p>
       {action(
         Upload,
         t('นำเข้ารายชื่อหรือกู้คืนข้อมูล', 'Import roster or restore backup'),
-        t('เลือกไฟล์ JSON ของ ErrorTracker', 'Choose a ErrorTracker JSON file'),
+        t('เลือกไฟล์ JSON ของ ErrorTracker', 'Choose an ErrorTracker JSON file'),
         openFile,
       )}
       {action(

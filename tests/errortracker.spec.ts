@@ -1,8 +1,36 @@
 import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 
+const local = 'http://127.0.0.1:5179'
+test.describe.configure({ mode: 'serial' })
+test.skip(!process.env.TEST_OWNER, 'Requires the isolated local Sites editor with a test key.')
 test.beforeEach(async ({ page }) => {
-  await page.goto('./')
+  // The dev server only accepts forms from its own origin.
+  await page.route(local + '/test-launch', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<body></body>' }),
+  )
+  await page.goto(local + '/test-launch')
+  await page.setContent(`<form method="post" action="${local}/api/open">
+    <input type="hidden" name="access" value="${'a'.repeat(64)}">
+    <button>Open</button></form>`)
+  await page.locator('button').click()
+  await expect(page.locator('.worker-row').first()).toBeVisible()
+  const current = await (await page.request.get(local + '/api/book')).json()
+  const book = {
+    type: 'errortracker-backup-v1',
+    workers: Array.from({ length: 13 }, (_, i) => ({
+      id: String(i + 1).padStart(2, '0'),
+      name: 'Demo ' + (i + 1),
+      role: 'Test',
+    })),
+    entries: [],
+  }
+  const result = await page.request.post(local + '/api/book', {
+    headers: { origin: local, 'x-errortracker': 'save' },
+    data: { version: current.version, book, action: 'restore' },
+  })
+  expect(result.status()).toBe(200)
+  await page.reload()
   await expect(page.locator('.worker-row')).toHaveCount(13)
   await expect(page.locator('.brand')).toHaveText('ErrorTracker')
   await expect(page).toHaveTitle(/^ErrorTracker · /)
@@ -20,12 +48,17 @@ test('Thai quick checks, overflow, undo, daily navigation, calendar, notes and h
   await row.locator('.checked').click()
   await expect(stats).toHaveText(['13', '0', '13'])
   await page.getByText('เลิกทำ').click()
-  for (let i = 1; i <= 6; i++) await row.locator('.more-mark').click()
+  await expect(row.locator('.checked')).toHaveCount(1)
+  for (let i = 1; i <= 6; i++) {
+    await row.locator('.more-mark').click()
+    await expect(stats.nth(1)).toHaveText(String(i + 1))
+  }
   await expect(row.locator('.checked')).toHaveCount(5)
   await expect(row.locator('.marks small')).toHaveText('+2')
   await page.getByText('หมายเหตุ', { exact: true }).click()
   await page.locator('textarea').fill('Test QA')
   await page.getByRole('button', { name: 'บันทึก', exact: true }).click()
+  await expect(page.locator('dialog')).not.toBeVisible()
   await page.reload()
   await expect(stats).toHaveText(['13', '7', '12'])
   await page.getByLabel('วันก่อนหน้า').click()
@@ -51,6 +84,7 @@ test('private roster import, CSV export, backup, restore and invalid imports', a
   })
   const row = page.locator('.worker-row').nth(1)
   await row.locator('.more-mark').click()
+  await expect(row.locator('.checked')).toHaveCount(1)
   await input.setInputFiles(
     file({ type: 'tally-roster-v1', workers: [{ id: '02', name: 'Test Worker', role: 'ฝ่ายแบบ' }] }),
   )
@@ -69,6 +103,7 @@ test('private roster import, CSV export, backup, restore and invalid imports', a
   const path = await (await backup).path()
   expect(JSON.parse(await readFile(path, 'utf8')).type).toBe('errortracker-backup-v1')
   await row.locator('.more-mark').click()
+  await expect(row.locator('.checked')).toHaveCount(2)
   await input.setInputFiles(path)
   await page.getByText('แทนที่ข้อมูล').click()
   await expect(row.locator('.checked')).toHaveCount(1)
@@ -84,11 +119,13 @@ test('English add, search, edit, archive and restore', async ({ page }) => {
   await page.getByLabel('Name', { exact: true }).fill('Test person')
   await page.locator('dialog input').nth(1).fill('QA')
   await page.getByText('Save', { exact: true }).click()
+  await expect(page.locator('dialog')).not.toBeVisible()
   await page.getByLabel('Search workers').fill('Test person')
   await expect(page.locator('.worker-row')).toHaveCount(1)
   await page.locator('.more').click()
   await page.getByLabel('Name', { exact: true }).fill('QA Tester')
   await page.getByText('Save', { exact: true }).click()
+  await expect(page.locator('dialog')).not.toBeVisible()
   await page.getByLabel('Filter by position').selectOption('QA')
   await page.locator('.more').click()
   await page.getByText('Archive worker').click()
@@ -117,35 +154,71 @@ test('phone, tablet and desktop layouts, both languages', async ({ page }) => {
   await expect(page.locator('.checked')).toHaveCount(1)
   await page.reload()
   await expect(page.locator('.checked')).toHaveCount(1)
-  await page.locator('nav button').last().click()
+  await page.locator('nav button').nth(1).click()
   await expect(page.locator('.log-entry')).toHaveCount(1)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })
 
-test('records and language saved under the previous name still load', async ({ page }) => {
-  await page.evaluate(() => {
-    localStorage.setItem('worker-tally.lang', 'en')
-    localStorage.setItem('worker-tally.book.v1', JSON.stringify({
-      type: 'tally-backup-v1',
-      workers: [{ id: '01', name: 'Test worker', role: 'QA' }],
-      entries: [{ id: 'test-entry', worker: '01', created: Date.now(), day: '2026-01-01', note: 'Test note' }],
-    }))
-  })
-  await page.reload()
-  await expect(page.locator('.worker-name')).toContainText('Test worker')
-  await expect(page.locator('.all-count')).toContainText('1')
-  await page.getByRole('button', { name: 'History', exact: true }).click()
-  await expect(page.locator('.log-entry')).toContainText('Test note')
-  await expect(page).toHaveTitle('ErrorTracker · Error history')
+test('owner change log retains the error, its note, deletion and undo', async ({ page }) => {
+  await page.locator('.more-mark').first().click()
+  await page.getByText('หมายเหตุ', { exact: true }).click()
+  await page.locator('textarea').fill('owner only note')
+  await page.getByRole('button', { name: 'บันทึก', exact: true }).click()
+  await expect(page.locator('dialog')).not.toBeVisible()
+  await page.locator('.mark.checked').first().click()
+  await expect(page.locator('.checked')).toHaveCount(0)
+  await page.getByText('เลิกทำ').click()
+  await expect(page.locator('.checked')).toHaveCount(1)
+  await page.locator('nav button').last().click()
+  const changes = page.locator('details')
+  await expect(changes.first()).toContainText('เลิกทำ')
+  await expect(changes.nth(1)).toContainText('ลบข้อผิดพลาด')
+  await expect(changes.nth(2)).toContainText('owner only note')
+  await changes.nth(2).locator('summary').click()
+  await expect(changes.nth(2).locator('.difference')).toBeVisible()
+  const publicData = await (await page.request.get(local + '/api/totals')).json()
+  expect(publicData.workers[0]).toEqual({ number: 1, daily: 1, total: 1 })
+  expect(JSON.stringify(publicData)).not.toMatch(/note|Demo|role|Seedy/)
+})
+test('anonymous requests, cross-origin posts and stale revisions cannot write', async ({
+  page,
+  request,
+}) => {
+  for (const url of ['/api/book', '/api/changes']) {
+    expect((await request.get(local + url)).status()).toBe(403)
+  }
+  const current = await (await page.request.get(local + '/api/book')).json()
+  const data = { ...current, action: 'restore' }
+  const headers = { origin: local, 'x-errortracker': 'save' }
+  expect((await request.post(local + '/api/book', { data, headers })).status()).toBe(403)
+  expect(
+    (
+      await page.request.post(local + '/api/book', {
+        data,
+        headers: { ...headers, origin: 'https://example.org' },
+      })
+    ).status(),
+  ).toBe(403)
+  const writes = await Promise.all(
+    [1, 2].map(() => page.request.post(local + '/api/book', { data, headers })),
+  )
+  expect(writes.map((r) => r.status()).sort()).toEqual([200, 409])
+  const v = await (await page.request.get(local + '/api/book')).json()
+  expect(v.version).toBe(current.version + 1)
 })
 
-test('storage failure does not show a successful save', async ({ page }) => {
-  await page.evaluate(() => {
-    Storage.prototype.setItem = () => {
-      throw new Error('Simulated storage problem')
-    }
-  })
-  await page.locator('.more-mark').first().click()
-  await expect(page.getByRole('alert')).toBeVisible()
-  await expect(page.locator('.stat-value strong')).toHaveText(['13', '0', '13'])
+test('shortcut access is private and locking closes it', async ({ page, request }) => {
+  const target = 'https://satellaemilia.github.io/ErrorTracker/'
+  const direct = await request.get(local + '/', { maxRedirects: 0 })
+  expect(direct.headers().location).toBe(target)
+  expect((await request.post(local + '/api/open', { form: { access: 'b'.repeat(64) } })).status()).toBe(
+    403,
+  )
+  const cookie = (await page.context().cookies()).find((c) => c.name === '__Host-errortracker')
+  expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Lax' })
+  await page.route(target, (route) => route.fulfill({ body: 'Public' }))
+  await page.locator('form[action="/api/lock"] button').click()
+  await expect(page).toHaveURL(target)
+  expect((await page.request.get(local + '/api/book')).status()).toBe(403)
+  expect((await page.request.get(local + '/api/changes')).status()).toBe(403)
 })

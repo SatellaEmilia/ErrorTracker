@@ -6,10 +6,13 @@ export default defineConfig({
   plugins: [
     react(),
     {
-      name: 'offline-data',
+      name: 'public-totals',
       apply: 'build',
       transformIndexHtml(html) {
-        return html.replace(/connect-src [^;]+;/, "connect-src 'none';")
+        return html.replace(
+          /connect-src [^;]+;/,
+          'connect-src https://errortracker-owner.emiliabluuu.chatgpt.site;',
+        )
       },
     },
   ],

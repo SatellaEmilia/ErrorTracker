@@ -3,8 +3,6 @@ export type Entry = { id: string; worker: string; day: string; created: number; 
 export type Book = { type: 'errortracker-backup-v1'; workers: Worker[]; entries: Entry[] }
 export type Roster = { type: 'errortracker-roster-v1'; workers: Worker[] }
 export type Text = (th: string, en: string) => string
-// Keep the original storage key so the renamed site opens existing worker records.
-export const storeKey = 'worker-tally.book.v1'
 
 const roles: Record<string, string> = {
   แม่บ้าน: 'Housekeeping',
@@ -21,21 +19,11 @@ export function initialBook(): Book {
   return {
     type: 'errortracker-backup-v1',
     entries: [],
-    workers: [
-      '',
-      'แม่บ้าน',
-      'เขียนแบบ',
-      'โฟร์แมน',
-      'ธุรการ',
-      'ช่างเทคนิค',
-      '',
-      'วิศวกร',
-      'ฝ่ายแบบ',
-      'ธุรการ',
-      'โฟร์แมน',
-      'ธุรการ',
-      'ฝ่ายผลิต',
-    ].map((role, i) => ({ id: String(i + 1).padStart(2, '0'), role, name: '' })),
+    workers: Array.from({ length: 13 }, (_, i) => ({
+      id: String(i + 1).padStart(2, '0'),
+      role: '',
+      name: '',
+    })),
   }
 }
 
@@ -96,7 +84,10 @@ export function parseData(raw: string): Book | Roster {
   // Accept files and browser records saved before the name change.
   if (file.type === 'tally-roster-v1') file.type = 'errortracker-roster-v1'
   if (file.type === 'tally-backup-v1') file.type = 'errortracker-backup-v1'
-  if (!['errortracker-roster-v1', 'errortracker-backup-v1'].includes(file.type) || !Array.isArray(file.workers)) {
+  if (
+    !['errortracker-roster-v1', 'errortracker-backup-v1'].includes(file.type) ||
+    !Array.isArray(file.workers)
+  ) {
     throw Error('Invalid ErrorTracker file')
   }
   const ids = new Set<string>()
@@ -162,7 +153,7 @@ export function download(name: string, body: string, mime: string) {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([body], { type: mime }))
   link.download = name
-  document.body.append(link)
+  document.body.appendChild(link)
   link.click()
   link.remove()
   setTimeout(() => URL.revokeObjectURL(link.href), 30000)

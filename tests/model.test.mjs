@@ -11,10 +11,10 @@ import {
   validDay,
 } from '../src/model.ts'
 
-test('anonymous rows start at zero and contain only positions and IDs', () => {
+test('blank records have zero totals and no identifying information', () => {
   const book = initialBook()
   assert.equal(book.workers.length, 13)
-  assert.equal(book.workers.filter((w) => !w.role).length, 2)
+  assert.ok(book.workers.every((w) => !w.role))
   assert.ok(book.workers.every((w) => w.name === '' && Object.keys(w).length === 3))
   assert.ok(summarize(book, '2026-12-23').every((r) => !r.entries.length && !r.total))
 })

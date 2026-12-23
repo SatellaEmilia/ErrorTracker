@@ -1,0 +1,150 @@
+.viewer .brand,
+.view-label,
+.day,
+.numbered,
+.visual-count {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.viewer .topbar {
+  gap: 12px;
+}
+.view-label,
+.day {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--green);
+}
+.day {
+  margin-left: auto;
+}
+.viewer .search {
+  min-width: 255px;
+}
+.public-row {
+  display: grid;
+  grid-template-columns: 1.25fr 1.2fr 0.62fr 0.62fr;
+  align-items: center;
+  min-height: 64px;
+  border-top: 1px solid var(--line);
+  padding: 8px var(--pad);
+  font-size: 16px;
+}
+.public-row.table-head {
+  min-height: 46px;
+  font-size: 14px;
+}
+.numbered {
+  font-weight: 550;
+  gap: 14px;
+}
+.numbered span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #e4f2e7;
+  color: var(--green);
+  font-size: 14px;
+}
+.visual-count span {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #edf2ed;
+}
+.visual-count .on {
+  background: var(--green);
+  color: var(--gold);
+}
+.visual-count svg {
+  width: 16px;
+  stroke-width: 3;
+}
+@media (max-width: 740px) {
+  .viewer .topbar {
+    padding-block: 13px;
+    flex-wrap: nowrap;
+  }
+  .viewer .utilities {
+    gap: 10px;
+  }
+  .viewer .brand {
+    font-size: 21px;
+    gap: 7px;
+  }
+  .viewer .brand img {
+    width: 30px;
+    height: 30px;
+  }
+  .viewer .search {
+    min-width: 0;
+    flex: 1;
+    width: auto;
+  }
+  .viewer .toolbar {
+    gap: 8px;
+  }
+  .public-row {
+    grid-template-columns: 1.4fr 0.85fr 0.9fr;
+    font-size: 15px;
+    min-height: 57px;
+  }
+  .visual-count {
+    display: none;
+  }
+  .public-row.table-head {
+    font-size: 13px;
+  }
+  .numbered {
+    gap: 8px;
+  }
+  .numbered span {
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 510px) {
+  .viewer .topbar {
+    gap: 5px;
+  }
+  .viewer .search {
+    flex: 0 0 100%;
+  }
+  .day {
+    margin: 0 auto 0 0;
+  }
+  .viewer .heading h1 {
+    font-size: 22px;
+  }
+  .view-label {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .viewer .language .lucide {
+    display: none;
+  }
+  .viewer .utilities {
+    gap: 9px;
+  }
+}
+@media (max-width: 355px) {
+  .viewer .brand {
+    font-size: 18px;
+  }
+  .viewer .brand img {
+    width: 25px;
+    height: 25px;
+  }
+  .numbered span {
+    display: none;
+  }
+  .viewer .heading h1 {
+    font-size: 20px;
+  }
+}

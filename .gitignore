@@ -1,8 +1,11 @@
 node_modules/
 private/
+ErrorTracker-Owner*.html
 test-results/
 playwright-report/
 .env*
+.dev.vars*
+.wrangler/
 *.local
 *.log
 *.csv
